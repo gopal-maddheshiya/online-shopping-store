@@ -192,82 +192,70 @@ export function Header() {
               }
             }
 
-            // Fulfillment Badge strictly respects the admin delivery toggle
-            const fulfillmentBadge = isDeliveryEnabled ? (
-              <div className="flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-medium backdrop-blur-xs transition-all shadow-[0_1px_3px_rgba(0,0,0,0.18)] bg-emerald-500/18 border border-emerald-400/35 text-white hover:bg-emerald-500/25 shrink-0">
-                <span className="grid size-4.5 place-items-center rounded-full shrink-0 bg-[#F5D061]/25 text-[#F5D061]">
-                  <Truck className="size-2.5 text-[#F5D061]" />
+            // Clean compact fulfillment status on left (desktop) — no chunky pill border clutter
+            const fulfillmentInline = isDeliveryEnabled ? (
+              <div className="flex items-center gap-2 text-[11.5px] font-medium text-white shrink-0 pr-3.5 border-r border-white/15">
+                <span className="grid size-5 place-items-center rounded-full shrink-0 bg-emerald-400/20 text-[#34D399]">
+                  <Truck className="size-3" />
                 </span>
                 <span className="font-bold text-white tracking-tight">
-                  {lang === "hi" ? "तेज़ होम डिलीवरी" : "Express Home Delivery"}
-                </span>
-                <span className="opacity-40 text-white">•</span>
-                <span className="text-[#F5D061] font-bold">
-                  {lang === "hi" ? "30 मिनट में" : "In 30 Mins"}
+                  {lang === "hi" ? "30-मिनट होम डिलीवरी" : "30-Min Home Delivery"}
                 </span>
                 {settings?.free_delivery_threshold ? (
-                  <>
-                    <span className="opacity-40 text-white">•</span>
-                    <span className="text-emerald-200 font-medium hidden lg:inline">
-                      {lang === "hi"
-                        ? `₹${settings.free_delivery_threshold}+ पर मुफ़्त`
-                        : `Free over ₹${settings.free_delivery_threshold}`}
-                    </span>
-                  </>
+                  <span className="hidden xl:inline text-emerald-200/90 font-semibold">
+                    •{" "}
+                    {lang === "hi"
+                      ? `₹${settings.free_delivery_threshold}+ पर मुफ़्त`
+                      : `Free ₹${settings.free_delivery_threshold}+`}
+                  </span>
                 ) : null}
               </div>
             ) : (
-              <div className="flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-medium backdrop-blur-xs transition-all shadow-[0_1px_3px_rgba(0,0,0,0.18)] bg-amber-500/18 border border-amber-400/35 text-white hover:bg-amber-500/25 shrink-0">
-                <span className="grid size-4.5 place-items-center rounded-full shrink-0 bg-[#F5D061]/25 text-[#F5D061]">
-                  <Store className="size-2.5 text-[#F5D061]" />
+              <div className="flex items-center gap-2 text-[11.5px] font-medium text-white shrink-0 pr-3.5 border-r border-white/15">
+                <span className="grid size-5 place-items-center rounded-full shrink-0 bg-[#F5D061]/20 text-[#F5D061]">
+                  <Store className="size-3" />
                 </span>
                 <span className="font-bold text-amber-200 tracking-tight">
                   {lang === "hi" ? "दुकान से पिकअप" : "Store Pickup"}
                 </span>
-                <span className="opacity-40 text-white">•</span>
-                <span className="text-[#F5D061] font-bold">
-                  {lang === "hi" ? "15 मिनट में तैयार" : "Ready in 15m"}
-                </span>
-                <span className="opacity-40 text-white hidden lg:inline">•</span>
-                <span className="text-amber-100/90 font-medium hidden lg:inline">
-                  {lang === "hi" ? "रामनगर चौराहा" : "Ramnagar Chauraha"}
+                <span className="hidden lg:inline text-[#F5D061] font-semibold">
+                  • {lang === "hi" ? "15 मिनट में तैयार" : "Ready in 15m"}
                 </span>
               </div>
             );
 
-            const languageAndTiming = (
-              <div className="flex items-center gap-2 sm:gap-2.5 text-xs font-medium shrink-0 z-20">
-                {/* Language Switcher */}
-                <div className="flex items-center rounded-full bg-black/35 border border-white/20 p-0.5 shadow-2xs">
-                  <button
-                    type="button"
-                    onClick={() => setLang("en")}
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider transition-all cursor-pointer ${
-                      lang === "en"
-                        ? "bg-white text-[#0A3628] shadow-xs"
-                        : "text-white/80 hover:text-white"
-                    }`}
-                  >
-                    EN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLang("hi")}
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider transition-all cursor-pointer ${
-                      lang === "hi"
-                        ? "bg-white text-[#0A3628] shadow-xs"
-                        : "text-white/80 hover:text-white"
-                    }`}
-                  >
-                    हिन्दी
-                  </button>
-                </div>
+            const languageSwitch = (
+              <div className="flex items-center rounded-full bg-black/35 border border-white/20 p-0.5 shadow-2xs shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setLang("en")}
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider transition-all cursor-pointer ${
+                    lang === "en"
+                      ? "bg-white text-[#0A3628] shadow-xs"
+                      : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang("hi")}
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider transition-all cursor-pointer ${
+                    lang === "hi"
+                      ? "bg-white text-[#0A3628] shadow-xs"
+                      : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  हिन्दी
+                </button>
+              </div>
+            );
 
-                <span className="hidden sm:inline opacity-30 text-white font-light">|</span>
-
-                {/* Store Timing & Status Pill */}
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-white/95 text-[11.5px] font-medium bg-white/[0.08] hover:bg-white/[0.14] rounded-full px-3 py-1 border border-white/20 shadow-[0_1px_3px_rgba(0,0,0,0.18)] transition-all">
-                  <span className="relative flex size-2">
+            const rightControlsDesktop = (
+              <div className="flex items-center gap-3 text-xs font-medium shrink-0 pl-3.5 border-l border-white/15 z-20">
+                {/* Clean Live Store Timing Indicator (no heavy dark pill box) */}
+                <span className="inline-flex items-center gap-1.5 text-white/95 text-[11.5px]">
+                  <span className="relative flex size-2 shrink-0">
                     <span
                       className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
                         status.open ? "bg-emerald-400" : "bg-rose-400 animate-pulse"
@@ -279,9 +267,11 @@ export function Header() {
                       }`}
                     />
                   </span>
-                  <Clock className="size-3 text-[#E3B341]" />
-                  <span className="font-semibold text-white">{formatStatus(status)}</span>
+                  <Clock className="size-3 text-[#E3B341] shrink-0" />
+                  <span className="font-semibold text-white whitespace-nowrap">{formatStatus(status)}</span>
                 </span>
+
+                {languageSwitch}
               </div>
             );
 
@@ -301,31 +291,54 @@ export function Header() {
               </span>
             ) : null;
 
-            const announcementPill = activeText ? (
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/20 px-3.5 py-1 shadow-[0_1px_3px_rgba(0,0,0,0.18)] transition-all max-w-full backdrop-blur-xs">
-                <span className="grid size-4.5 place-items-center rounded-full bg-gradient-to-br from-[#E3B341]/35 to-[#F5D061]/20 border border-[#E3B341]/60 text-[#F5D061] shrink-0 shadow-[0_1px_4px_rgba(227,179,65,0.3)]">
-                  <Megaphone className="size-2.5 text-[#F5D061] -rotate-12" strokeWidth={2.4} />
-                </span>
-                <span className="inline-flex items-center rounded-full bg-[#E3B341]/30 border border-[#E3B341]/40 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-[#F5D061] shrink-0">
-                  {lang === "hi" ? "अपडेट" : "UPDATE"}
-                </span>
-                <p className="text-xs font-semibold tracking-wide truncate">
-                  {parts.length > 1 ? (
-                    <>
-                      <span className="text-white/95 font-medium">{parts[0]?.trim()}</span>
-                      <span className="mx-1.5 text-[#E3B341] font-bold">•</span>
-                      <span className="text-[#F5D061] font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-                        {parts.slice(1).join(" • ").trim()}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-[#F5D061] font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-                      {activeText}
+            const marqueeItems = [
+              activeText
+                ? {
+                    key: "announcement",
+                    highlight: true,
+                    icon: "megaphone" as const,
+                    text: activeText,
+                  }
+                : null,
+              {
+                key: "purity",
+                highlight: false,
+                icon: "shield" as const,
+                text:
+                  lang === "hi"
+                    ? "100% शुद्ध व असली ब्रांडेड राशन • उचित दाम"
+                    : "100% Pure & Genuine Branded Groceries • Honest Prices",
+              },
+              {
+                key: "location",
+                highlight: false,
+                icon: "pin" as const,
+                text:
+                  lang === "hi"
+                    ? "रामनगर चौराहा, अड्डा बाजार, महराजगंज"
+                    : "Ramnagar Chauraha, Adda Bazar, Maharajganj",
+              },
+            ].filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+            const renderDesktopMarqueeTrack = (copyPrefix: string) => (
+              <div className="flex items-center gap-5 pr-5 whitespace-nowrap">
+                {marqueeItems.map((item) => (
+                  <span key={`${copyPrefix}-${item.key}`} className="inline-flex items-center gap-2 text-[11.5px]">
+                    {item.icon === "megaphone" ? (
+                      <Megaphone className="size-3.5 text-[#F5D061] shrink-0" strokeWidth={2.2} />
+                    ) : item.icon === "shield" ? (
+                      <ShieldCheck className="size-3.5 text-[#34D399] shrink-0" />
+                    ) : (
+                      <MapPin className="size-3.5 text-[#F5D061]/90 shrink-0" />
+                    )}
+                    <span className={item.highlight ? "font-bold text-[#F5D061]" : "font-medium text-emerald-50/90"}>
+                      {item.text}
                     </span>
-                  )}
-                </p>
+                    <span className="text-[#E3B341]/60 font-bold pl-2" aria-hidden="true">•</span>
+                  </span>
+                ))}
               </div>
-            ) : null;
+            );
 
             return (
               <>
@@ -361,22 +374,25 @@ export function Header() {
                   </div>
                 </div>
 
-                {/* ─── LAPTOP / DESKTOP VIEW (Balanced 3-zone layout) ─── */}
+                {/* ─── LAPTOP / DESKTOP VIEW (Clean Un-Boxed Center Marquee + Crisp Side Info) ─── */}
                 <div className="hidden md:flex items-center shrink-0">
-                  {fulfillmentBadge}
+                  {fulfillmentInline}
                 </div>
 
-                <div className="hidden md:flex items-center justify-center flex-1 min-w-0 px-2 lg:px-4">
-                  {announcementPill}
+                <div className="hidden md:flex items-center flex-1 min-w-0 overflow-hidden marquee-mask-x px-2">
+                  <div className="animate-marquee-desktop">
+                    {renderDesktopMarqueeTrack("a")}
+                    <div aria-hidden="true">{renderDesktopMarqueeTrack("b")}</div>
+                  </div>
                 </div>
 
                 <div className="hidden md:flex items-center justify-end shrink-0">
-                  {languageAndTiming}
+                  {rightControlsDesktop}
                 </div>
 
                 {/* Mobile Right Controls */}
                 <div className="flex md:hidden items-center justify-end shrink-0">
-                  {languageAndTiming}
+                  {languageSwitch}
                 </div>
               </>
             );

@@ -233,20 +233,19 @@
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }
 }
 
 .animate-shimmer {
-  background: linear-gradient(
-    90deg,
-    #EDE8DE 0%,
-    #E2DCD0 22%,
-    #FFFFFF 50%,
-    #E2DCD0 78%,
-    #EDE8DE 100%
-  );
+  background: linear-gradient(90deg,
+      #EDE8DE 0%,
+      #E2DCD0 22%,
+      #FFFFFF 50%,
+      #E2DCD0 78%,
+      #EDE8DE 100%);
   background-size: 200% 100%;
   animation: luxuryShimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -256,7 +255,9 @@
   0% {
     transform: translateX(-150%) skewX(-20deg);
   }
-  18%, 100% {
+
+  18%,
+  100% {
     transform: translateX(250%) skewX(-20deg);
   }
 }
@@ -273,12 +274,10 @@
   left: 0;
   width: 50%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.35) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.35) 50%,
+      transparent 100%);
   animation: glintSlide 6.5s ease-in-out infinite;
   pointer-events: none;
 }
@@ -359,6 +358,7 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -370,6 +370,7 @@
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
 }
+
 .category-nav-scrollbar::-webkit-scrollbar {
   display: none;
   width: 0;
@@ -389,6 +390,7 @@
   0% {
     width: 0%;
   }
+
   100% {
     width: 100%;
   }
@@ -453,8 +455,8 @@
 }
 
 /* Ensure Grid Children and Product Cards NEVER cause horizontal overflow */
-.grocery-grid > *,
-.home-shelf-grid > * {
+.grocery-grid>*,
+.home-shelf-grid>* {
   min-width: 0 !important;
   max-width: 100% !important;
   width: 100% !important;
@@ -465,6 +467,7 @@
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -476,6 +479,7 @@
     transform: translateY(100%);
     opacity: 0;
   }
+
   100% {
     transform: translateY(0);
     opacity: 1;
@@ -487,6 +491,7 @@
     transform: translateY(0);
     opacity: 1;
   }
+
   100% {
     transform: translateY(-100%);
     opacity: 0;
@@ -503,18 +508,24 @@
 
 /* Subtle Floating Animations for Hero Grocery Composition */
 @keyframes heroFloatSlow {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(-5px);
   }
 }
 
 @keyframes heroFloatReverse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(4px);
   }
@@ -533,6 +544,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-hero-float-1,
   .animate-hero-float-2,
   .animate-hero-float-3 {
@@ -544,6 +556,7 @@
    HARDENED PRINT STYLES FOR INVOICES & POS RECEIPTS
    ========================================================= */
 @media print {
+
   /* Page setup for standard A4 & POS printers */
   @page {
     size: auto;
@@ -551,7 +564,8 @@
   }
 
   /* Reset document root */
-  html, body {
+  html,
+  body {
     width: 100% !important;
     height: auto !important;
     min-height: 100% !important;
@@ -565,13 +579,13 @@
   }
 
   /* Hide all non-dialog root elements */
-  body > *:not([data-radix-portal]) {
+  body>*:not([data-radix-portal]) {
     display: none !important;
   }
 
   /* Completely un-constrain Radix Dialog for printing */
   [data-radix-portal],
-  [data-radix-portal] > * {
+  [data-radix-portal]>* {
     position: static !important;
     display: block !important;
     transform: none !important;
@@ -636,34 +650,58 @@
   }
 
   /* Avoid row splitting */
-  tr, .invoice-item-row, .invoice-card-break {
+  tr,
+  .invoice-item-row,
+  .invoice-card-break {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Announcement Bar Smooth Infinite Marquee (Mobile)
+   Announcement Bar Smooth Infinite Marquee
    ═══════════════════════════════════════════════════════════════ */
 @keyframes marquee-scroll {
   0% {
-    transform: translateX(0%);
+    transform: translate3d(0, 0, 0);
   }
+
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .animate-marquee-smooth {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 24s linear infinite;
+  animation: marquee-scroll 26s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-desktop {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
   will-change: transform;
 }
 
 .animate-marquee-smooth:hover,
-.animate-marquee-smooth:active {
+.animate-marquee-smooth:active,
+.animate-marquee-desktop:hover,
+.animate-marquee-desktop:active {
   animation-play-state: paused;
+}
+
+.marquee-mask-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-smooth,
+  .animate-marquee-desktop {
+    animation: none;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -672,11 +710,13 @@
 .rounded-flipkart-hero {
   border-radius: 22px !important;
 }
+
 @media (min-width: 640px) {
   .rounded-flipkart-hero {
     border-radius: 28px !important;
   }
 }
+
 @media (min-width: 1024px) {
   .rounded-flipkart-hero {
     border-radius: 32px !important;
@@ -718,12 +758,10 @@ html.lenis body {
 
 /* Progressive Image Lazy Loading Shimmer & Reveal */
 .img-loading-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(237, 248, 241, 0.6) 0%,
-    rgba(255, 255, 255, 0.9) 50%,
-    rgba(237, 248, 241, 0.6) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(237, 248, 241, 0.6) 0%,
+      rgba(255, 255, 255, 0.9) 50%,
+      rgba(237, 248, 241, 0.6) 100%);
   background-size: 200% 100%;
   animation: img-shimmer 1.8s infinite ease-in-out;
 }
@@ -732,6 +770,7 @@ html.lenis body {
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }
@@ -739,12 +778,16 @@ html.lenis body {
 
 /* Micro-interaction bounce keyframe */
 @keyframes cart-bounce {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
+
   40% {
     transform: scale(1.22);
   }
+
   70% {
     transform: scale(0.95);
   }
@@ -760,6 +803,7 @@ html.lenis body {
     opacity: 0;
     transform: translateY(-6px);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -771,6 +815,7 @@ html.lenis body {
     opacity: 0;
     transform: translateY(6px);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0);
