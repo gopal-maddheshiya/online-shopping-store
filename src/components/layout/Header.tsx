@@ -2,8 +2,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import {
-  Menu,
-  LayoutDashboard,
   Phone,
   Search,
   ShoppingBag,
@@ -14,9 +12,7 @@ import {
   Store,
   ChevronRight,
   ShieldCheck,
-  Languages,
   X,
-  ArrowLeft,
   Sparkles,
   Megaphone,
   Home,
@@ -30,6 +26,7 @@ import {
   Mic,
   ClipboardList,
   ArrowRight,
+  LayoutGrid,
 } from "lucide-react";
 import {
   Dialog,
@@ -41,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
+import { useCart } from "@/lib/cart";
 import { useLanguage } from "@/lib/i18n";
 import { settingsQuery, categoriesQuery, productsQuery, isOpenNow } from "@/lib/queries";
 import { getCategoryThumbnail, getProductImage } from "@/lib/product-images";
@@ -51,6 +49,7 @@ import { RotatingSearchInput } from "@/components/layout/RotatingSearchInput";
 export function Header() {
   const { data: settings } = useQuery(settingsQuery);
   const { user, profile } = useAuth();
+  const { count: cartCount } = useCart();
   const { lang, setLang, t, formatStatus, getCategoryName, getProductName } = useLanguage();
   const navigate = useNavigate();
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
@@ -392,16 +391,25 @@ export function Header() {
       >
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <div className="container-page flex h-15 sm:h-16 items-center justify-between gap-2 sm:gap-4 md:gap-6">
-            {/* Mobile Menu Trigger (Drawer) — Soft Green Theme Squircle with 3-Line Menu */}
+            {/* Mobile Menu Trigger (Drawer) — Crisp Circular Pill with 3-Line Menu */}
             <div className="flex md:hidden items-center shrink-0">
               <SheetTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Open menu"
-                  className="group relative flex size-9.5 items-center justify-center rounded-xl border border-[#C5E7D2] bg-[#E6F5EC] hover:bg-[#DBF0E3] hover:border-[#A6DBB9] text-[#145A45] shadow-2xs active:scale-92 transition-all duration-200 cursor-pointer"
+                  aria-label={lang === "hi" ? "मेन्यू खोलें" : "Open menu"}
+                  aria-expanded={menuOpen}
+                  aria-controls="mobile-nav-drawer"
+                  className="group relative flex size-10 items-center justify-center rounded-full border border-[#145A45]/20 bg-gradient-to-b from-white to-[#EDF7F0] hover:from-[#E7F5EC] hover:to-[#DCF0E4] hover:border-[#145A45]/45 text-[#145A45] shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,1)] active:scale-92 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145A45]/40"
                   title={lang === "hi" ? "मेन्यू खोलें" : "Open Menu"}
                 >
-                  <Menu className="size-5 text-[#145A45] group-hover:scale-105 transition-transform duration-200" strokeWidth={2.2} />
+                  <span
+                    className="flex flex-col items-start justify-center gap-[4px] w-[17px]"
+                    aria-hidden="true"
+                  >
+                    <span className="h-[2px] w-full rounded-full bg-[#145A45] transition-all duration-200 group-hover:w-[14px]" />
+                    <span className="h-[2px] w-[13px] rounded-full bg-[#D97706] transition-all duration-200 group-hover:w-full" />
+                    <span className="h-[2px] w-full rounded-full bg-[#145A45] transition-all duration-200 group-hover:w-[15px]" />
+                  </span>
                 </button>
               </SheetTrigger>
             </div>
@@ -567,73 +575,68 @@ export function Header() {
         </div>
 
         {/* Mobile Navigation Drawer */}
-        <SheetContent data-lenis-prevent side="left" className="w-[320px] sm:w-[350px] p-0 text-[#16201A] flex flex-col h-full bg-[#FAF9F5]">
-                  {/* 1. Clean Warm-Neutral Brand & User Profile Header (No overwhelming dark green) */}
-                  <SheetHeader className="p-0 border-b border-[#E8E3D9] bg-gradient-to-b from-white via-[#FCFAF6] to-[#F5F1E8] text-[#16201A] text-left shrink-0">
-                    <div className="p-4 pb-3.5 space-y-3">
-                      <div className="flex items-center justify-between pr-8">
-                        {/* Store Emblem & Name */}
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="grid size-9.5 place-items-center rounded-xl bg-gradient-to-br from-[#FAF5EA] to-[#F2E8D2] border border-[#E8DCBF] text-[#B45309] shadow-2xs shrink-0">
-                            <Store className="size-5 text-[#B45309]" />
-                          </div>
-                          <div className="min-w-0">
-                            <SheetTitle className="font-brand-hindi text-base font-bold text-[#0B4635] tracking-normal leading-normal py-0.5 truncate">
-                              {t.storeName}
-                            </SheetTitle>
-                            <p className="text-[10.5px] font-medium text-[#3D4C44] leading-normal tracking-normal truncate mt-0.5">
+        <SheetContent
+          id="mobile-nav-drawer"
+          aria-describedby={undefined}
+          data-lenis-prevent
+          side="left"
+          className="w-[84vw] max-w-[340px] p-0 text-[#16201A] flex flex-col h-[100dvh] bg-[#FAF9F5] border-r border-[#D6E4DB] overflow-hidden"
+        >
+                  {/* 1. Royal Emerald Brand Header + Live Status & Language */}
+                  <SheetHeader className="p-0 border-b border-[#E3EAE5] bg-[#F7FAF8] text-left shrink-0 space-y-0">
+                    <div className="bg-gradient-to-br from-[#07271D] via-[#0E4635] to-[#145A45] px-4 pt-4 pb-3.5 text-white relative overflow-hidden">
+                      <div className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-[#F5D061]/10 blur-xl" />
+
+                      <div className="flex items-center gap-2.5 pr-10 min-w-0 relative">
+                        <div className="grid size-10 place-items-center rounded-full bg-white/12 border border-[#F5D061]/45 text-[#F5D061] shadow-[0_2px_10px_rgba(0,0,0,0.22)] shrink-0">
+                          <Store className="size-5 text-[#F5D061]" />
+                        </div>
+                        <div className="min-w-0">
+                          <SheetTitle className="font-brand-hindi text-[17px] font-bold text-white tracking-normal leading-snug truncate">
+                            {t.storeName}
+                          </SheetTitle>
+                          <p className="text-[10.5px] font-medium text-emerald-100/85 leading-snug truncate flex items-center gap-1 mt-0.5">
+                            <MapPin className="size-2.5 text-[#F5D061] shrink-0" />
+                            <span className="truncate">
                               {lang === "hi" ? "रामनगर चौराहा, अड्डा बाजार" : "Ramnagar Chauraha, Adda Bazar"}
-                            </p>
-                          </div>
+                            </span>
+                          </p>
                         </div>
                       </div>
 
-                      {/* User Account / Welcome Card */}
-                      <div className="flex items-center justify-between rounded-xl bg-white p-2.5 border border-[#E5E0D5] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="grid size-8 place-items-center rounded-full bg-[#F3EFE6] text-[#16201A] font-bold text-xs shrink-0">
-                            {user ? (profile?.full_name?.[0]?.toUpperCase() || "U") : <User className="size-4 text-[#3D4C44]" />}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#16201A] truncate">
-                              {user
-                                ? (profile?.full_name || (user.phone ? `+91 ${user.phone.slice(-10)}` : t.myAccount))
-                                : (lang === "hi" ? "नमस्ते! स्वागत है 👋" : "Welcome! 👋")}
-                            </p>
-                            <p className="text-[10px] text-[#3D4C44] truncate">
-                              {user ? (lang === "hi" ? "अकाउंट एक्टिव है" : "Account Active") : (lang === "hi" ? "ऑर्डर हिस्ट्री व सेव एड्रेस" : "Orders & Address")}
-                            </p>
-                          </div>
-                        </div>
-                        <Link
-                          to="/account"
-                          onClick={() => setMenuOpen(false)}
-                          className="shrink-0 rounded-lg bg-[#16201A] hover:bg-[#2A342E] px-3 py-1 text-[11px] font-bold text-white shadow-xs transition-colors"
-                        >
-                          {user ? (lang === "hi" ? "देखें" : "View") : (lang === "hi" ? "लॉगिन" : "Login")}
-                        </Link>
-                      </div>
-
-                      {/* Language Selector in Header */}
-                      <div className="flex items-center justify-between pt-0.5">
-                        <span className="text-[10.5px] font-semibold text-[#3D4C44] flex items-center gap-1">
-                          <Languages className="size-3 text-[#B45309]" /> {lang === "hi" ? "भाषा चुनें" : "Language"}
+                      {/* Live Store Status + Quick Language Toggle */}
+                      <div className="mt-3 flex items-center justify-between gap-2 relative">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-white/15 px-2.5 py-1 text-[10.5px] font-semibold text-white/95 min-w-0">
+                          <span className="relative flex size-2 shrink-0">
+                            <span
+                              className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                                status.open ? "bg-emerald-400" : "bg-rose-400 animate-pulse"
+                              }`}
+                            />
+                            <span
+                              className={`relative inline-flex size-2 rounded-full ${
+                                status.open ? "bg-emerald-400" : "bg-rose-400"
+                              }`}
+                            />
+                          </span>
+                          <span className="truncate">{formatStatus(status)}</span>
                         </span>
-                        <div className="flex items-center rounded-lg bg-[#EFEBE3] p-0.5 border border-[#E2DDD2]">
+
+                        <div className="flex items-center rounded-full bg-black/30 p-0.5 border border-white/15 shrink-0">
                           <button
                             type="button"
                             onClick={() => setLang("en")}
-                            className={`rounded-md px-2.5 py-0.5 text-[10px] font-bold transition-all ${
-                              lang === "en" ? "bg-white text-[#16201A] shadow-xs" : "text-[#3D4C44] hover:text-[#16201A]"
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-all cursor-pointer ${
+                              lang === "en" ? "bg-white text-[#0A3628] shadow-xs" : "text-white/80 hover:text-white"
                             }`}
                           >
-                            English
+                            EN
                           </button>
                           <button
                             type="button"
                             onClick={() => setLang("hi")}
-                            className={`rounded-md px-2.5 py-0.5 text-[10px] font-bold transition-all ${
-                              lang === "hi" ? "bg-white text-[#16201A] shadow-xs" : "text-[#3D4C44] hover:text-[#16201A]"
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-all cursor-pointer ${
+                              lang === "hi" ? "bg-white text-[#0A3628] shadow-xs" : "text-white/80 hover:text-white"
                             }`}
                           >
                             हिन्दी
@@ -641,86 +644,203 @@ export function Header() {
                         </div>
                       </div>
                     </div>
+
+                    {/* User Account Card */}
+                    <div className="p-3 bg-[#F6FAF7]">
+                      <div className="flex items-center justify-between gap-2 rounded-2xl bg-white p-2.5 border border-[#DCE8E0] shadow-[0_1px_4px_rgba(20,90,69,0.05)]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="grid size-9 place-items-center rounded-full bg-[#EBF5EE] border border-[#C5E7D2] text-[#145A45] font-extrabold text-xs shrink-0">
+                            {user ? (profile?.full_name?.[0]?.toUpperCase() || "U") : <User className="size-4 text-[#145A45]" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#16201A] truncate">
+                              {user
+                                ? (profile?.full_name || (user.phone ? `+91 ${user.phone.slice(-10)}` : t.myAccount))
+                                : (lang === "hi" ? "नमस्ते! स्वागत है" : "Welcome Guest")}
+                            </p>
+                            <p className="text-[10.5px] text-[#3D4C44] truncate">
+                              {user
+                                ? (lang === "hi" ? "अकाउंट सक्रिय है" : "Account Active")
+                                : (lang === "hi" ? "ऑर्डर हिस्ट्री व सेव पता" : "Orders & Saved Addresses")}
+                            </p>
+                          </div>
+                        </div>
+                        <Link
+                          to="/account"
+                          onClick={() => setMenuOpen(false)}
+                          className="shrink-0 rounded-full bg-[#145A45] hover:bg-[#0E4333] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-xs transition-colors"
+                        >
+                          {user ? (lang === "hi" ? "देखें" : "View") : (lang === "hi" ? "लॉगिन" : "Login")}
+                        </Link>
+                      </div>
+                    </div>
                   </SheetHeader>
 
                   {/* 2. Scrollable Drawer Body */}
-                  <div className="flex-1 overflow-y-auto divide-y divide-[#E8E3D9]">
-                    {/* Delivery & Trust Badge */}
-                    <div className="bg-[#FAF8F5] px-3.5 py-2.5 flex items-center justify-between text-[11px] font-semibold text-[#16201A]">
-                      <span className="flex items-center gap-1.5">
+                  <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-[#EAE6DC]">
+                    {/* Delivery & Trust Strip */}
+                    <div className="bg-white px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#16201A]">
+                      <span className="flex items-center gap-1.5 min-w-0">
                         {isDeliveryEnabled ? (
-                          <Zap className="size-3.5 text-[#D97706] fill-[#D97706]" />
+                          <Zap className="size-3.5 text-[#145A45] fill-[#145A45] shrink-0" />
                         ) : (
-                          <Store className="size-3.5 text-[#B45309]" />
+                          <Store className="size-3.5 text-[#D97706] shrink-0" />
                         )}
-                        <span className="font-bold">
+                        <span className="font-bold truncate">
                           {isDeliveryEnabled
                             ? (lang === "hi" ? "अड्डा बाजार में फास्ट डिलीवरी" : "Fast Local Delivery")
-                            : (lang === "hi" ? "दुकान से पिकअप उपलब्ध" : "Store Pickup Available")}
+                            : (lang === "hi" ? "दुकान से 15-मिनट पिकअप" : "15-Min Store Pickup")}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1 text-[10.5px] text-[#3D4C44]">
-                        <ShieldCheck className="size-3 text-[#D97706]" />
-                        <span>100% शुद्ध राशन</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5EE] border border-[#C5E7D2] px-2 py-0.5 text-[10px] font-bold text-[#0B4635] shrink-0">
+                        <ShieldCheck className="size-3 text-[#145A45]" />
+                        <span>{lang === "hi" ? "100% शुद्ध" : "100% Pure"}</span>
                       </span>
                     </div>
 
-                    {/* Quick Shopping Navigation */}
-                    <div className="p-2 space-y-0.5 bg-white">
-                      <Link
-                        to="/"
-                        preload="intent"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#16201A] hover:bg-[#FAF8F2] transition-colors"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Home className="size-4 text-[#4A5568]" />
-                          <span>{t.home}</span>
-                        </span>
-                        <ChevronRight className="size-3.5 text-[#8C827A]" />
-                      </Link>
+                    {/* Primary Navigation with Active Route State & Live Basket */}
+                    <nav aria-label={lang === "hi" ? "मोबाइल मुख्य मेन्यू" : "Mobile Drawer Navigation"} className="p-2.5 space-y-1 bg-white">
+                      {[
+                        {
+                          key: "home",
+                          to: "/",
+                          label: t.home,
+                          icon: Home,
+                          isActive: currentPath === "/",
+                        },
+                        {
+                          key: "shop",
+                          to: "/shop",
+                          label: t.allGroceries,
+                          icon: LayoutGrid,
+                          isActive: currentPath.startsWith("/shop"),
+                          pill: lang === "hi" ? "सभी सामान" : "Catalog",
+                        },
+                        {
+                          key: "cart",
+                          to: "/cart",
+                          label: lang === "hi" ? "मेरा थैला" : "My Cart",
+                          icon: ShoppingBag,
+                          isActive: currentPath.startsWith("/cart"),
+                          badge: cartCount > 0 ? cartCount : undefined,
+                        },
+                        {
+                          key: "track",
+                          to: "/track",
+                          label: t.trackOrder,
+                          icon: Package,
+                          isActive: currentPath.startsWith("/track"),
+                        },
+                        {
+                          key: "contact",
+                          to: "/contact",
+                          label: t.helpCenter,
+                          icon: HelpCircle,
+                          isActive: currentPath.startsWith("/contact"),
+                        },
+                      ].map((item) => {
+                        const IconComp = item.icon;
+                        return (
+                          <Link
+                            key={item.key}
+                            to={item.to as never}
+                            preload="intent"
+                            onClick={() => setMenuOpen(false)}
+                            className={`flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition-all ${
+                              item.isActive
+                                ? "bg-[#EBF5EE] border border-[#C5E7D2] text-[#0B4635] shadow-2xs"
+                                : "border border-transparent text-[#16201A] hover:bg-[#F5F8F6]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`grid size-7.5 place-items-center rounded-full shrink-0 transition-colors ${
+                                  item.isActive
+                                    ? "bg-[#145A45] text-white"
+                                    : "bg-[#F3F6F4] text-[#145A45]"
+                                }`}
+                              >
+                                <IconComp className="size-3.5" strokeWidth={2.2} />
+                              </span>
+                              <span className="truncate">{item.label}</span>
+                            </span>
 
-                      <Link
-                        to="/shop"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#16201A] hover:bg-[#FAF8F2] transition-colors"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <ShoppingBag className="size-4 text-[#B45309]" />
-                          <span>{t.allGroceries}</span>
-                        </span>
-                        <span className="rounded-full bg-[#FAF5EA] border border-[#E9DFCB] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
-                          {lang === "hi" ? "सभी सामान" : "Shop"}
-                        </span>
-                      </Link>
+                            {item.badge !== undefined ? (
+                              <span className="rounded-full bg-gradient-to-r from-[#D97706] to-[#B45309] px-2 py-0.5 text-[10px] font-black text-white shadow-2xs shrink-0">
+                                {item.badge}
+                              </span>
+                            ) : item.pill ? (
+                              <span className="rounded-full bg-[#EEF7F1] border border-[#C5E7D2] px-2 py-0.5 text-[10px] font-bold text-[#145A45] shrink-0">
+                                {item.pill}
+                              </span>
+                            ) : (
+                              <ChevronRight className={`size-3.5 shrink-0 ${item.isActive ? "text-[#145A45]" : "text-[#8C9690]"}`} />
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </nav>
 
-                      <Link
-                        to="/track"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#16201A] hover:bg-[#FAF8F2] transition-colors"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Package className="size-4 text-[#2B6CB0]" />
-                          <span>{t.trackOrder}</span>
+                    {/* AI Smart Ration 1-Tap Strip */}
+                    <div className="p-3 bg-gradient-to-r from-[#F3FAF5] via-[#FAF8F2] to-[#FFF8EC]">
+                      <div className="flex items-center justify-between mb-2 px-0.5">
+                        <span className="text-[11px] font-extrabold text-[#0B4635] flex items-center gap-1.5">
+                          <Sparkles className="size-3.5 text-[#D97706]" />
+                          <span>{lang === "hi" ? "AI स्मार्ट राशन (10s में)" : "AI Smart Ration (10s)"}</span>
                         </span>
-                        <ChevronRight className="size-3.5 text-[#8C827A]" />
-                      </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setShowHowItWorks(true);
+                          }}
+                          className="text-[10.5px] font-bold text-[#145A45] hover:underline cursor-pointer"
+                        >
+                          {lang === "hi" ? "कैसे?" : "How?"}
+                        </button>
+                      </div>
 
-                      <Link
-                        to="/contact"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#16201A] hover:bg-[#FAF8F2] transition-colors"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <HelpCircle className="size-4 text-[#4A5568]" />
-                          <span>{t.helpCenter}</span>
-                        </span>
-                        <ChevronRight className="size-3.5 text-[#8C827A]" />
-                      </Link>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          {
+                            mode: "photo" as const,
+                            icon: Camera,
+                            label: lang === "hi" ? "पर्चा फोटो" : "Slip",
+                          },
+                          {
+                            mode: "voice" as const,
+                            icon: Mic,
+                            label: lang === "hi" ? "बोलकर" : "Voice",
+                          },
+                          {
+                            mode: "text" as const,
+                            icon: ClipboardList,
+                            label: lang === "hi" ? "लिस्ट" : "List",
+                          },
+                        ].map((aiBtn) => {
+                          const AiIcon = aiBtn.icon;
+                          return (
+                            <button
+                              key={aiBtn.mode}
+                              type="button"
+                              onClick={() => {
+                                setMenuOpen(false);
+                                handleAIMode(aiBtn.mode);
+                              }}
+                              className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#D4E6DA] bg-white hover:bg-[#EBF5EE] hover:border-[#145A45]/45 py-2 px-1.5 text-center shadow-2xs active:scale-95 transition-all cursor-pointer"
+                            >
+                              <AiIcon className="size-4 text-[#145A45]" strokeWidth={2.2} />
+                              <span className="text-[10.5px] font-bold text-[#16201A] leading-tight">
+                                {aiBtn.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* All Categories Grid */}
-                    <div className="p-3 bg-[#FAF8F2]">
+                    <div className="p-3 bg-[#FAF9F5]">
                       <div className="flex items-center justify-between mb-2 px-1">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-[#3D4C44]">
                           {lang === "hi" ? "किराना श्रेणियां" : "Categories"}
@@ -728,31 +848,33 @@ export function Header() {
                         <Link
                           to="/shop"
                           onClick={() => setMenuOpen(false)}
-                          className="text-[11px] font-bold text-[#B45309] hover:text-[#92400E] hover:underline"
+                          className="text-[11px] font-bold text-[#145A45] hover:text-[#0B4635] hover:underline"
                         >
                           {lang === "hi" ? "सभी देखें →" : "View all →"}
                         </Link>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         {parentCategories.map((c) => (
                           <Link
                             key={c.id}
                             to="/shop"
                             search={{ category: c.slug } as never}
                             onClick={() => setMenuOpen(false)}
-                            className="flex items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white p-2 text-left hover:border-[#B45309]/50 hover:bg-[#FCFAF6] hover:shadow-2xs transition-all"
+                            className="flex items-center gap-2 rounded-xl border border-[#E3EAE5] bg-white p-1.5 text-left hover:border-[#145A45]/45 hover:bg-[#F5FAF7] hover:shadow-2xs active:scale-[0.98] transition-all"
                           >
-                            <img
-                              src={getCategoryThumbnail(c)}
-                              alt={c.name}
-                              loading="lazy"
-                              decoding="async"
-                              width={28}
-                              height={28}
-                              className="size-7 rounded-lg object-cover border border-[#E5E0D5]/60 shrink-0"
-                            />
-                            <span className="text-[11px] font-bold text-[#16201A] line-clamp-1 leading-snug py-0.5">
+                            <div className="size-8 rounded-lg bg-[#EEF7F1] border border-[#D4E9DB] p-0.5 flex items-center justify-center shrink-0">
+                              <img
+                                src={getCategoryThumbnail(c)}
+                                alt={getCategoryName(c)}
+                                loading="lazy"
+                                decoding="async"
+                                width={28}
+                                height={28}
+                                className="size-full object-contain"
+                              />
+                            </div>
+                            <span className="text-[11px] font-bold text-[#16201A] line-clamp-2 leading-[1.38]">
                               {getCategoryName(c)}
                             </span>
                           </Link>
@@ -762,11 +884,15 @@ export function Header() {
                   </div>
 
                   {/* 3. Sticky Drawer Bottom Contact Actions */}
-                  <div className="p-3 border-t border-[#E5E0D5] bg-white shrink-0 space-y-2">
-                    {/* Store Timings */}
+                  <div className="px-3 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-[#E3EAE5] bg-white shrink-0 space-y-2.5">
+                    {/* Live Store Timings */}
                     <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#3D4C44]">
-                      <Clock className="size-3.5 text-[#B45309]" />
-                      <span>{lang === "hi" ? "दुकान: सुबह 7:00 AM से रात 9:00 PM तक" : "Store: 7:00 AM - 9:00 PM"}</span>
+                      <Clock className="size-3.5 text-[#145A45] shrink-0" />
+                      <span className="truncate">
+                        {lang === "hi"
+                          ? `दुकान स्थिति: ${formatStatus(status)}`
+                          : `Store: ${formatStatus(status)}`}
+                      </span>
                     </div>
 
                     {/* WhatsApp & Call Buttons */}
@@ -779,15 +905,15 @@ export function Header() {
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] py-2 px-2 text-xs font-bold text-white transition-all shadow-xs"
+                        className="flex items-center justify-center gap-1.5 rounded-full bg-[#25D366] hover:bg-[#1EBD5A] py-2 px-3 text-xs font-bold text-white transition-all shadow-xs active:scale-95"
                       >
-                        <MessageCircle className="size-4" />
-                        <span>WhatsApp</span>
+                        <MessageCircle className="size-3.5 fill-white/15" />
+                        <span>{lang === "hi" ? "WhatsApp" : "WhatsApp"}</span>
                       </a>
 
                       <a
                         href={telHref(cleanPhone)}
-                        className="flex items-center justify-center gap-1.5 rounded-xl bg-[#16201A] hover:bg-[#2A342E] py-2 px-2 text-xs font-bold text-white transition-all shadow-xs"
+                        className="flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#145A45] to-[#0B4635] hover:from-[#0E4333] hover:to-[#07271D] py-2 px-3 text-xs font-bold text-white transition-all shadow-xs active:scale-95"
                       >
                         <Phone className="size-3.5" />
                         <span>{lang === "hi" ? "कॉल करें" : "Call Store"}</span>
@@ -795,11 +921,11 @@ export function Header() {
                     </div>
 
                     {/* Admin Portal subtle link */}
-                    <div className="text-center pt-0.5">
+                    <div className="text-center">
                       <Link
                         to="/admin"
                         onClick={() => setMenuOpen(false)}
-                        className="text-[10px] font-semibold text-[#8C827A] hover:text-[#16201A] transition-colors inline-flex items-center gap-1"
+                        className="text-[10.5px] font-semibold text-[#6F7B75] hover:text-[#0B4635] transition-colors inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 hover:bg-[#EEF7F1]"
                       >
                         <Lock className="size-2.5" />
                         <span>{lang === "hi" ? "दुकानदार / एडमिन पोर्टल" : "Admin Portal"}</span>
