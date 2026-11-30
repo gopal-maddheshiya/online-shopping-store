@@ -15,7 +15,6 @@ Disallow: /admin
 Disallow: /admin/
 Disallow: /checkout
 Disallow: /account
-Disallow: /track
 Disallow: /cart
 Disallow: /wishlist
 Disallow: /order/

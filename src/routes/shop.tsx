@@ -22,7 +22,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
 import { useLanguage } from "@/lib/i18n";
 import { getCategoryThumbnail } from "@/lib/product-images";
-import { categoriesQuery, cheapestVariant, productsQuery, totalStock, settingsQuery } from "@/lib/queries";
+import {
+  categoriesQuery,
+  cheapestVariant,
+  productsQuery,
+  totalStock,
+  settingsQuery,
+} from "@/lib/queries";
 import { getCategoryHeadings, type CategoryHeading } from "@/lib/category-headings";
 import { SITE_URL } from "@/lib/site-config";
 import { getBreadcrumbSchema, LOCAL_GEO_META, PUBLIC_ROBOTS_META } from "@/lib/seo";
@@ -62,9 +68,7 @@ export const Route = createFileRoute("/shop")({
     }
   },
   head: () => ({
-    links: [
-      { rel: "canonical", href: `${SITE_URL}/shop` },
-    ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/shop` }],
     meta: [
       { title: "किराना कैटलॉग एवं दैनिक राशन | Arun Gopal Traders Maharajganj" },
       {
@@ -84,7 +88,8 @@ export const Route = createFileRoute("/shop")({
       },
       {
         property: "og:image",
-        content: "https://rvpskkgrobztgcfznawl.supabase.co/storage/v1/object/public/product-images/og/agt-og-banner.jpg",
+        content:
+          "https://rvpskkgrobztgcfznawl.supabase.co/storage/v1/object/public/product-images/og/agt-og-banner.jpg",
       },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "किराना कैटलॉग एवं दैनिक राशन | Arun Gopal Traders" },
@@ -94,7 +99,8 @@ export const Route = createFileRoute("/shop")({
       },
       {
         name: "twitter:image",
-        content: "https://rvpskkgrobztgcfznawl.supabase.co/storage/v1/object/public/product-images/og/agt-og-banner.jpg",
+        content:
+          "https://rvpskkgrobztgcfznawl.supabase.co/storage/v1/object/public/product-images/og/agt-og-banner.jpg",
       },
     ],
     scripts: [
@@ -122,7 +128,9 @@ export const Route = createFileRoute("/shop")({
   errorComponent: ({ error, reset }) => (
     <div className="container-page py-16 text-center">
       <div className="mx-auto max-w-md space-y-4 rounded-3xl border border-[#E8E4DA] bg-white p-8 shadow-xs">
-        <h2 className="font-sans text-xl font-bold text-[#1F2924]">Unable to load shop catalogue</h2>
+        <h2 className="font-sans text-xl font-bold text-[#1F2924]">
+          Unable to load shop catalogue
+        </h2>
         <p className="text-xs text-[#3D4C44]">
           Please check your network connection and try again.
         </p>
@@ -138,7 +146,7 @@ export const Route = createFileRoute("/shop")({
 const LEGACY_CATEGORY_REDIRECTS: Record<string, string> = {
   "pet-supplies": "dhoop-batti",
   "kitchen-essentials": "bathroom-cleaning",
-  "stationery": "agarbatti",
+  stationery: "agarbatti",
   "pots-cceaners": "pots-cleaners",
   "flour-atta": "atta-flour",
   "atta-flour-grains": "atta-flour",
@@ -208,7 +216,15 @@ function Shop() {
 
   useEffect(() => {
     setDisplayLimit(16);
-  }, [search.category, search.subcategory, search.q, search.sort, search.min, search.max, search.instock]);
+  }, [
+    search.category,
+    search.subcategory,
+    search.q,
+    search.sort,
+    search.min,
+    search.max,
+    search.instock,
+  ]);
 
   // Auto-redirect legacy mismatched slugs only when not an active category slug
   useEffect(() => {
@@ -245,7 +261,11 @@ function Shop() {
   useEffect(() => {
     const handleUpdate = (e: Event) => {
       const customEvent = e as CustomEvent<CategoryHeading[]>;
-      if (customEvent.detail && Array.isArray(customEvent.detail) && customEvent.detail.length > 0) {
+      if (
+        customEvent.detail &&
+        Array.isArray(customEvent.detail) &&
+        customEvent.detail.length > 0
+      ) {
         setHeadings(customEvent.detail);
       } else {
         setHeadings(getCategoryHeadings());
@@ -259,17 +279,14 @@ function Shop() {
     };
   }, []);
 
-  const allCategories = categories ?? [];
-  const allProducts = products ?? [];
+  const allCategories = useMemo(() => categories ?? [], [categories]);
+  const allProducts = useMemo(() => products ?? [], [products]);
 
   const parentCategories = useMemo(
     () => allCategories.filter((c) => !c.parent_id),
     [allCategories],
   );
-  const allAssignedSlugs = useMemo(
-    () => new Set(headings.flatMap((h) => h.slugs)),
-    [headings],
-  );
+  const allAssignedSlugs = useMemo(() => new Set(headings.flatMap((h) => h.slugs)), [headings]);
   const uncategorizedCategories = useMemo(
     () => parentCategories.filter((c) => !allAssignedSlugs.has(c.slug)),
     [parentCategories, allAssignedSlugs],
@@ -311,7 +328,9 @@ function Shop() {
     const raw = search.category;
     if (!raw) return undefined;
     const target = LEGACY_CATEGORY_REDIRECTS[raw] || raw;
-    return allCategories.find((c) => c.slug === target || c.id === target || c.slug === raw || c.id === raw);
+    return allCategories.find(
+      (c) => c.slug === target || c.id === target || c.slug === raw || c.id === raw,
+    );
   }, [allCategories, search.category]);
 
   const subs = useMemo(
@@ -416,8 +435,8 @@ function Shop() {
     else if (search.sort === "price-desc") sorted.sort((a, b) => price(b) - price(a));
     else if (search.sort === "discount") sorted.sort((a, b) => disc(b) - disc(a));
     else if (search.sort === "popular") sorted.sort((a, b) => b.sold_count - a.sold_count);
-        return sorted;
-  }, [products, categories, activeCategory, search, getProductName, semanticProductIds]);
+    return sorted;
+  }, [allProducts, allCategories, activeCategory, search, getProductName, semanticProductIds]);
 
   const visibleResults = useMemo(() => {
     return results.slice(0, displayLimit);
@@ -438,7 +457,7 @@ function Shop() {
           });
         }
       },
-      { rootMargin: "600px 0px" }
+      { rootMargin: "600px 0px" },
     );
 
     observer.observe(sentinel);
@@ -513,48 +532,90 @@ function Shop() {
   return (
     <div className="min-h-screen bg-[#FAF8F5]">
       <div className="container-page px-2 sm:px-4 lg:px-6 py-4 sm:py-7 pb-32 sm:pb-36">
-      {/* Top Header Row — Locked sticky below main header so it doesn't scroll off or collide */}
-      <div className="sticky top-15 sm:top-16 z-20 bg-white/95 backdrop-blur-md border-b border-[rgba(20,90,69,0.12)] py-2.5 sm:py-3 -mx-2 sm:-mx-4 lg:-mx-6 px-2 sm:px-4 lg:px-6 shadow-[0_2px_8px_-2px_rgba(20,90,69,0.04)] transition-all">
-        {/* Tier 1: Title & Desktop Filter/Sort */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-sans text-base sm:text-lg lg:text-xl font-bold text-[#16201A] truncate tracking-normal leading-snug py-0.5">
-                {search.q
-                  ? `${lang === "hi" ? "खोज:" : "Search:"} “${search.q}”`
-                  : activeCategory
-                  ? getCategoryName(activeCategory)
-                  : t.allGroceries}
-              </h1>
-              {search.q && (
-                <button
-                  type="button"
-                  onClick={() => update({ q: undefined })}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#DC2626] bg-red-50 hover:bg-red-100 border border-red-200 px-2 py-0.5 rounded-lg shadow-2xs transition-colors cursor-pointer"
-                  title={lang === "hi" ? "खोज हटाएं" : "Clear search"}
-                >
-                  <span>{lang === "hi" ? "हटाएं" : "Clear"}</span>
-                  <X className="size-3" />
-                </button>
-              )}
+        {/* Top Header Row — Locked sticky below main header so it doesn't scroll off or collide */}
+        <div className="sticky top-15 sm:top-16 z-20 bg-white/95 backdrop-blur-md border-b border-[rgba(20,90,69,0.12)] py-2.5 sm:py-3 -mx-2 sm:-mx-4 lg:-mx-6 px-2 sm:px-4 lg:px-6 shadow-[0_2px_8px_-2px_rgba(20,90,69,0.04)] transition-all">
+          {/* Tier 1: Title & Desktop Filter/Sort */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-sans text-base sm:text-lg lg:text-xl font-bold text-[#16201A] truncate tracking-normal leading-snug py-0.5">
+                  {search.q
+                    ? `${lang === "hi" ? "खोज:" : "Search:"} “${search.q}”`
+                    : activeCategory
+                      ? getCategoryName(activeCategory)
+                      : t.allGroceries}
+                </h1>
+                {search.q && (
+                  <button
+                    type="button"
+                    onClick={() => update({ q: undefined })}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#DC2626] bg-red-50 hover:bg-red-100 border border-red-200 px-2 py-0.5 rounded-lg shadow-2xs transition-colors cursor-pointer"
+                    title={lang === "hi" ? "खोज हटाएं" : "Clear search"}
+                  >
+                    <span>{lang === "hi" ? "हटाएं" : "Clear"}</span>
+                    <X className="size-3" />
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-[#526058]">
+                {lang === "hi"
+                  ? `कुल ${results.length} सामान उपलब्ध हैं`
+                  : `Showing ${results.length} items`}
+              </p>
             </div>
-            <p className="text-xs text-[#526058]">
-              {lang === "hi"
-                ? `कुल ${results.length} सामान उपलब्ध हैं`
-                : `Showing ${results.length} items`}
-            </p>
+
+            {/* Desktop Only Sort and Filters */}
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-lg text-xs font-semibold border-[#E4DFD5] text-[#0F4A38] bg-white shadow-2xs h-8.5 px-3 inline-flex items-center hover:bg-[#FAF8F2] cursor-pointer"
+                  >
+                    <Filter className="mr-1.5 size-3.5 text-[#145A45]" /> {t.filterBtn}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-72 p-5 bg-[#FAF8F2]">
+                  <SheetHeader className="mb-4 pr-10 text-left">
+                    <SheetTitle className="text-base font-bold text-[#0F4A38]">
+                      {t.filterCatalogueTitle}
+                    </SheetTitle>
+                  </SheetHeader>
+                  {priceAndStockFilters}
+                </SheetContent>
+              </Sheet>
+
+              <Select
+                value={search.sort ?? "relevance"}
+                onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
+              >
+                <SelectTrigger className="h-8.5 min-w-[170px] rounded-lg border-[#E4DFD5] bg-white text-xs font-semibold text-[#16201A] shadow-2xs">
+                  <ArrowUpDown className="mr-1.5 size-3.5 text-[#145A45] shrink-0" />
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="relevance">{t.sortRelevance}</SelectItem>
+                  <SelectItem value="price-asc">{t.sortPriceLowToHigh}</SelectItem>
+                  <SelectItem value="price-desc">{t.sortPriceHighToLow}</SelectItem>
+                  <SelectItem value="discount">{t.sortHighestDiscount}</SelectItem>
+                  <SelectItem value="popular">{t.sortBestSelling}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          {/* Desktop Only Sort and Filters */}
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
+          {/* Tier 2: Dedicated Mobile Controls Strip (< sm) with 50/50 Grid */}
+          <div className="mt-2.5 flex items-center gap-2 sm:hidden pt-2 border-t border-[rgba(20,90,69,0.08)]">
             <Sheet>
               <SheetTrigger asChild>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-lg text-xs font-semibold border-[#E4DFD5] text-[#0F4A38] bg-white shadow-2xs h-8.5 px-3 inline-flex items-center hover:bg-[#FAF8F2] cursor-pointer"
+                  className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] text-[#0F4A38] bg-white text-xs font-bold shadow-2xs gap-1.5 justify-center cursor-pointer active:scale-98"
                 >
-                  <Filter className="mr-1.5 size-3.5 text-[#145A45]" /> {t.filterBtn}
+                  <Filter className="size-3.5 text-[#145A45]" />
+                  <span>{t.filterBtn}</span>
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-5 bg-[#FAF8F2]">
@@ -571,9 +632,11 @@ function Shop() {
               value={search.sort ?? "relevance"}
               onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
             >
-              <SelectTrigger className="h-8.5 min-w-[170px] rounded-lg border-[#E4DFD5] bg-white text-xs font-semibold text-[#16201A] shadow-2xs">
-                <ArrowUpDown className="mr-1.5 size-3.5 text-[#145A45] shrink-0" />
-                <SelectValue placeholder="Sort by" />
+              <SelectTrigger className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] bg-white text-xs font-bold text-[#16201A] shadow-2xs gap-1 justify-between px-3">
+                <div className="flex items-center gap-1.5 min-w-0 truncate">
+                  <ArrowUpDown className="size-3.5 text-[#145A45] shrink-0" />
+                  <SelectValue placeholder="Sort by" />
+                </div>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="relevance">{t.sortRelevance}</SelectItem>
@@ -586,261 +649,237 @@ function Shop() {
           </div>
         </div>
 
-        {/* Tier 2: Dedicated Mobile Controls Strip (< sm) with 50/50 Grid */}
-        <div className="mt-2.5 flex items-center gap-2 sm:hidden pt-2 border-t border-[rgba(20,90,69,0.08)]">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] text-[#0F4A38] bg-white text-xs font-bold shadow-2xs gap-1.5 justify-center cursor-pointer active:scale-98"
-              >
-                <Filter className="size-3.5 text-[#145A45]" />
-                <span>{t.filterBtn}</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-5 bg-[#FAF8F2]">
-              <SheetHeader className="mb-4 pr-10 text-left">
-                <SheetTitle className="text-base font-bold text-[#0F4A38]">
-                  {t.filterCatalogueTitle}
-                </SheetTitle>
-              </SheetHeader>
-              {priceAndStockFilters}
-            </SheetContent>
-          </Sheet>
-
-          <Select
-            value={search.sort ?? "relevance"}
-            onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
+        {/* Main Layout: Unified Blinkit Category Rail + Products Feed */}
+        <div className="mt-2 sm:mt-3 flex flex-row items-start gap-2 sm:gap-3.5 lg:gap-5 w-full min-w-0">
+          {/* Category Left Rail (Unified Blinkit Rail on Mobile & Desktop, Premium White & Homepage Squircle) */}
+          <aside
+            data-lenis-prevent
+            className="w-[80px] sm:w-[92px] lg:w-[104px] shrink-0 bg-white -ml-2 sm:-ml-4 lg:ml-0 border-r border-[rgba(20,90,69,0.09)] py-2 sm:py-3 pb-20 sm:pb-8 px-1 sticky top-[108px] sm:top-[116px] self-start z-15 max-h-[calc(100dvh-10.5rem)] sm:max-h-[calc(100dvh-8rem)] overflow-y-auto category-nav-scrollbar space-y-1.5 sm:space-y-2 select-none"
           >
-            <SelectTrigger className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] bg-white text-xs font-bold text-[#16201A] shadow-2xs gap-1 justify-between px-3">
-              <div className="flex items-center gap-1.5 min-w-0 truncate">
-                <ArrowUpDown className="size-3.5 text-[#145A45] shrink-0" />
-                <SelectValue placeholder="Sort by" />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="relevance">{t.sortRelevance}</SelectItem>
-              <SelectItem value="price-asc">{t.sortPriceLowToHigh}</SelectItem>
-              <SelectItem value="price-desc">{t.sortPriceHighToLow}</SelectItem>
-              <SelectItem value="discount">{t.sortHighestDiscount}</SelectItem>
-              <SelectItem value="popular">{t.sortBestSelling}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Main Layout: Unified Blinkit Category Rail + Products Feed */}
-      <div className="mt-2 sm:mt-3 flex flex-row items-start gap-2 sm:gap-3.5 lg:gap-5 w-full min-w-0">
-        {/* Category Left Rail (Unified Blinkit Rail on Mobile & Desktop, Premium White & Homepage Squircle) */}
-        <aside
-          data-lenis-prevent
-          className="w-[80px] sm:w-[92px] lg:w-[104px] shrink-0 bg-white -ml-2 sm:-ml-4 lg:ml-0 border-r border-[rgba(20,90,69,0.09)] py-2 sm:py-3 pb-20 sm:pb-8 px-1 sticky top-[108px] sm:top-[116px] self-start z-15 max-h-[calc(100dvh-10.5rem)] sm:max-h-[calc(100dvh-8rem)] overflow-y-auto category-nav-scrollbar space-y-1.5 sm:space-y-2 select-none"
-        >
-          {/* All Categories Button */}
-          <button
-            type="button"
-            onClick={() => {
-              update({ category: undefined, subcategory: undefined });
-              if (lenis) { lenis.scrollTo(0, { immediate: true }); } else { window.scrollTo(0, 0); }
-            }}
-            className="group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-0.5 w-full transition-all cursor-pointer select-none bg-transparent hover:bg-black/[0.02]"
-          >
-            {!search.category && (
-              <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
-            )}
-            <div className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${
-              !search.category
-                ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
-                : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
-            }`}>
-              <img
-                src="/agt-icon.png"
-                alt="All"
-                loading="lazy"
-                decoding="async"
-                className="size-full object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.10)]"
-              />
-            </div>
-            <span
-              className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${
-                !search.category ? "font-extrabold text-[#111827]" : "font-bold text-[#35433B] group-hover:text-[#111827]"
-              }`}
+            {/* All Categories Button */}
+            <button
+              type="button"
+              onClick={() => {
+                update({ category: undefined, subcategory: undefined });
+                if (lenis) {
+                  lenis.scrollTo(0, { immediate: true });
+                } else {
+                  window.scrollTo(0, 0);
+                }
+              }}
+              className="group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-0.5 w-full transition-all cursor-pointer select-none bg-transparent hover:bg-black/[0.02]"
             >
-              {t.allCategoriesLabel}
-            </span>
-          </button>
-
-          {/* Categories Grouped by Homepage Headings */}
-          {groupedCategories.map((group, gIdx) => {
-            return (
-              <div key={group.heading.id} className="space-y-1.5 sm:space-y-2">
-                {gIdx > 0 && <div className="w-8 sm:w-10 h-[1px] bg-[#E5E7EB] my-1.5 sm:my-2 mx-auto" />}
-                {group.items.map((c) => {
-                  const isSelected = search.category === c.slug || search.category === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        update({ category: c.slug, subcategory: undefined });
-                        if (lenis) { lenis.scrollTo(0, { immediate: true }); } else { window.scrollTo(0, 0); }
-                      }}
-                      className="group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-0.5 w-full transition-all cursor-pointer select-none bg-transparent hover:bg-black/[0.02]"
-                    >
-                      {isSelected && (
-                        <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
-                      )}
-                      <div className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${
-                        isSelected
-                          ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
-                          : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
-                      }`}>
-                        <RailCategoryThumbnail category={c} name={getCategoryName(c)} />
-                      </div>
-                      <span
-                        className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${
-                          isSelected ? "font-bold text-[#111827]" : "font-medium text-[#46544D] group-hover:text-[#111827]"
-                        }`}
-                        title={getCategoryName(c)}
-                      >
-                        {getCategoryName(c)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </aside>
-
-        {/* 3. Products Main Area */}
-        <main className="flex-1 min-w-0 w-full space-y-3 sm:space-y-4">
-
-
-          {/* Subcategories Horizontal Scroll Row (Squircle rounded-[10px] chips matching design system - no rounded-full) */}
-          {subs.length > 0 && (
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 w-full">
-              <button
-                type="button"
-                onClick={() => update({ subcategory: undefined })}
-                className={`shrink-0 px-3.5 py-1.5 rounded-[10px] text-xs sm:text-[13px] font-bold transition-all cursor-pointer border ${
-                  !search.subcategory
-                    ? "bg-[#145A45] border-[#145A45] text-white shadow-xs"
-                    : "bg-[#EFF8F3] border-[#C5E7D2] text-[#1C3A2B] hover:bg-[#E2F4EA]"
+              {!search.category && (
+                <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
+              )}
+              <div
+                className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${
+                  !search.category
+                    ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
+                    : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
                 }`}
               >
-                {lang === "hi" ? "सभी प्रकार" : "All Types"}
-              </button>
-              {subs.map((s) => (
+                <img
+                  src="/agt-icon.png"
+                  alt="All"
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.10)]"
+                />
+              </div>
+              <span
+                className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${
+                  !search.category
+                    ? "font-extrabold text-[#111827]"
+                    : "font-bold text-[#35433B] group-hover:text-[#111827]"
+                }`}
+              >
+                {t.allCategoriesLabel}
+              </span>
+            </button>
+
+            {/* Categories Grouped by Homepage Headings */}
+            {groupedCategories.map((group, gIdx) => {
+              return (
+                <div key={group.heading.id} className="space-y-1.5 sm:space-y-2">
+                  {gIdx > 0 && (
+                    <div className="w-8 sm:w-10 h-[1px] bg-[#E5E7EB] my-1.5 sm:my-2 mx-auto" />
+                  )}
+                  {group.items.map((c) => {
+                    const isSelected = search.category === c.slug || search.category === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          update({ category: c.slug, subcategory: undefined });
+                          if (lenis) {
+                            lenis.scrollTo(0, { immediate: true });
+                          } else {
+                            window.scrollTo(0, 0);
+                          }
+                        }}
+                        className="group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-0.5 w-full transition-all cursor-pointer select-none bg-transparent hover:bg-black/[0.02]"
+                      >
+                        {isSelected && (
+                          <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
+                        )}
+                        <div
+                          className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${
+                            isSelected
+                              ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
+                              : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
+                          }`}
+                        >
+                          <RailCategoryThumbnail category={c} name={getCategoryName(c)} />
+                        </div>
+                        <span
+                          className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${
+                            isSelected
+                              ? "font-bold text-[#111827]"
+                              : "font-medium text-[#46544D] group-hover:text-[#111827]"
+                          }`}
+                          title={getCategoryName(c)}
+                        >
+                          {getCategoryName(c)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </aside>
+
+          {/* 3. Products Main Area */}
+          <main className="flex-1 min-w-0 w-full space-y-3 sm:space-y-4">
+            {/* Subcategories Horizontal Scroll Row (Squircle rounded-[10px] chips matching design system - no rounded-full) */}
+            {subs.length > 0 && (
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 w-full">
                 <button
-                  key={s.id}
                   type="button"
-                  onClick={() =>
-                    update({ subcategory: search.subcategory === s.slug ? undefined : s.slug })
-                  }
+                  onClick={() => update({ subcategory: undefined })}
                   className={`shrink-0 px-3.5 py-1.5 rounded-[10px] text-xs sm:text-[13px] font-bold transition-all cursor-pointer border ${
-                    search.subcategory === s.slug
+                    !search.subcategory
                       ? "bg-[#145A45] border-[#145A45] text-white shadow-xs"
                       : "bg-[#EFF8F3] border-[#C5E7D2] text-[#1C3A2B] hover:bg-[#E2F4EA]"
                   }`}
                 >
-                  {getCategoryName(s)}
+                  {lang === "hi" ? "सभी प्रकार" : "All Types"}
                 </button>
-              ))}
-            </div>
-          )}
-          {/* Semantic Search Explainer Banner */}
-          {semanticReason && (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 flex items-center justify-between gap-3 text-xs text-emerald-950 shadow-2xs mb-4">
-              <div className="flex items-center gap-2">
-                <span className="size-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <Sparkles className="size-3.5" />
-                </span>
-                <span>
-                  <strong>✨ AI किराना खोज:</strong> {semanticReason}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSemanticProductIds(null);
-                  setSemanticReason(null);
-                }}
-                className="text-[11px] font-bold text-emerald-800 hover:underline shrink-0 bg-emerald-100 px-2 py-1 rounded-md"
-              >
-                सामान्य कैटलॉग देखें ✕
-              </button>
-            </div>
-          )}
-
-          {isLoading && allProducts.length === 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 lg:gap-4">
-              {Array.from({ length: 10 }).map((_, i) => (
-                <ProductCardSkeleton key={i} />
-              ))}
-            </div>
-          ) : results.length === 0 ? (
-            <div className="card-base p-8 sm:p-12 text-center bg-white border border-[rgba(20,90,69,0.12)] shadow-[0_4px_16px_-4px_rgba(20,90,69,0.06),inset_0_1px_0_rgba(255,255,255,1)] space-y-3">
-              <p className="font-sans text-base font-bold text-[#16201A]">
-                {t.noProductsFoundTitle}
-              </p>
-              <p className="text-xs text-[#3D4C44]">
-                {search.q
-                  ? `"${search.q}" नाम से कोई सीधा प्रोडक्ट नहीं मिला।`
-                  : t.noProductsFoundDesc}
-              </p>
-
-              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                {search.q && (
-                  <Button
+                {subs.map((s) => (
+                  <button
+                    key={s.id}
                     type="button"
-                    disabled={isAiSearching}
-                    onClick={handleAiSemanticSearch}
-                    className="rounded-xl text-xs bg-gradient-to-r from-[#145A45] to-[#1F7A5E] text-white hover:opacity-95 shadow-xs gap-1.5 h-10 px-5 font-bold"
+                    onClick={() =>
+                      update({ subcategory: search.subcategory === s.slug ? undefined : s.slug })
+                    }
+                    className={`shrink-0 px-3.5 py-1.5 rounded-[10px] text-xs sm:text-[13px] font-bold transition-all cursor-pointer border ${
+                      search.subcategory === s.slug
+                        ? "bg-[#145A45] border-[#145A45] text-white shadow-xs"
+                        : "bg-[#EFF8F3] border-[#C5E7D2] text-[#1C3A2B] hover:bg-[#E2F4EA]"
+                    }`}
                   >
-                    {isAiSearching ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin" /> AI किराना खोज कर रहा है...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="size-3.5 text-amber-300" /> ✨ AI से ढूंढें: "{search.q}" की सामग्री
-                      </>
-                    )}
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl text-xs border-[#E4DFD5] bg-white text-[#0F4A38] shadow-[0_1px_2px_rgba(0,0,0,0.03)] h-10 px-4"
+                    {getCategoryName(s)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {/* Semantic Search Explainer Banner */}
+            {semanticReason && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 flex items-center justify-between gap-3 text-xs text-emerald-950 shadow-2xs mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="size-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <Sparkles className="size-3.5" />
+                  </span>
+                  <span>
+                    <strong>✨ AI किराना खोज:</strong> {semanticReason}
+                  </span>
+                </div>
+                <button
+                  type="button"
                   onClick={() => {
                     setSemanticProductIds(null);
                     setSemanticReason(null);
-                    void navigate({ search: {} });
                   }}
+                  className="text-[11px] font-bold text-emerald-800 hover:underline shrink-0 bg-emerald-100 px-2 py-1 rounded-md"
                 >
-                  {t.resetFiltersBtn}
-                </Button>
+                  सामान्य कैटलॉग देखें ✕
+                </button>
               </div>
-            </div>
-          ) : (
-            <>
+            )}
+
+            {isLoading && allProducts.length === 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 lg:gap-4">
-                {visibleResults.map((p) => (
-                  <ProductCard key={p.id} product={p} />
+                {Array.from({ length: 10 }).map((_, i) => (
+                  <ProductCardSkeleton key={i} />
                 ))}
               </div>
-              {visibleResults.length < results.length && (
-                <div ref={sentinelRef} className="h-10 w-full flex items-center justify-center py-4">
-                  <div className="size-5 border-2 border-[#145A45] border-t-transparent rounded-full animate-spin opacity-50" />
+            ) : results.length === 0 ? (
+              <div className="card-base p-8 sm:p-12 text-center bg-white border border-[rgba(20,90,69,0.12)] shadow-[0_4px_16px_-4px_rgba(20,90,69,0.06),inset_0_1px_0_rgba(255,255,255,1)] space-y-3">
+                <p className="font-sans text-base font-bold text-[#16201A]">
+                  {t.noProductsFoundTitle}
+                </p>
+                <p className="text-xs text-[#3D4C44]">
+                  {search.q
+                    ? `"${search.q}" नाम से कोई सीधा प्रोडक्ट नहीं मिला।`
+                    : t.noProductsFoundDesc}
+                </p>
+
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                  {search.q && (
+                    <Button
+                      type="button"
+                      disabled={isAiSearching}
+                      onClick={handleAiSemanticSearch}
+                      className="rounded-xl text-xs bg-gradient-to-r from-[#145A45] to-[#1F7A5E] text-white hover:opacity-95 shadow-xs gap-1.5 h-10 px-5 font-bold"
+                    >
+                      {isAiSearching ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" /> AI किराना खोज कर रहा है...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="size-3.5 text-amber-300" /> ✨ AI से ढूंढें: "
+                          {search.q}" की सामग्री
+                        </>
+                      )}
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl text-xs border-[#E4DFD5] bg-white text-[#0F4A38] shadow-[0_1px_2px_rgba(0,0,0,0.03)] h-10 px-4"
+                    onClick={() => {
+                      setSemanticProductIds(null);
+                      setSemanticReason(null);
+                      void navigate({ search: {} });
+                    }}
+                  >
+                    {t.resetFiltersBtn}
+                  </Button>
                 </div>
-              )}
-            </>
-          )}
-        </main>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 lg:gap-4">
+                  {visibleResults.map((p) => (
+                    <ProductCard key={p.id} product={p} />
+                  ))}
+                </div>
+                {visibleResults.length < results.length && (
+                  <div
+                    ref={sentinelRef}
+                    className="h-10 w-full flex items-center justify-center py-4"
+                  >
+                    <div className="size-5 border-2 border-[#145A45] border-t-transparent rounded-full animate-spin opacity-50" />
+                  </div>
+                )}
+              </>
+            )}
+          </main>
+        </div>
       </div>
     </div>
-  </div>
   );
 }
