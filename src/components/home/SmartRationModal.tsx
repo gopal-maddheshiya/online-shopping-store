@@ -104,21 +104,21 @@ export function SmartRationModal({
   const [recognizedVoiceItems, setRecognizedVoiceItems] = useState<string[]>([]);
   const [isManualEditing, setIsManualEditing] = useState(false);
 
-type SpeechRecognitionInstance = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onstart: (() => void) | null;
-  onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript?: string }> & { isFinal: boolean }> }) => void) | null;
-  onerror: ((err: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-};
+  type SpeechRecognitionInstance = {
+    lang: string;
+    continuous: boolean;
+    interimResults: boolean;
+    maxAlternatives: number;
+    start: () => void;
+    stop: () => void;
+    abort: () => void;
+    onstart: (() => void) | null;
+    onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript?: string }> & { isFinal: boolean }> }) => void) | null;
+    onerror: ((err: { error?: string }) => void) | null;
+    onend: (() => void) | null;
+  };
 
-type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
+  type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const finalAccumulatorRef = useRef<string>("");
@@ -540,8 +540,8 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl p-4 sm:p-6 rounded-3xl border border-[#E4DFD5] shadow-[0_12px_40px_rgba(0,0,0,0.16)] bg-white max-h-[92vh] flex flex-col overflow-hidden">
-        <DialogHeader className="pb-3 border-b border-[#E8E3D9]">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+        <DialogHeader className="text-left pb-3 border-b border-[#E8E3D9]">
+          <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 text-left pr-6">
             <div className="grid size-9 sm:size-10 place-items-center rounded-xl bg-gradient-to-br from-[#FAF5EA] to-[#F2E8D2] border border-[#E8DCBF] text-[#B45309] shadow-2xs shrink-0">
               <Sparkles className="size-5 text-[#B45309]" />
             </div>
@@ -567,11 +567,10 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                 <button
                   type="button"
                   onClick={() => handleTabChange("photo")}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${
-                    activeTab === "photo"
-                      ? "bg-[#145A45] text-white shadow-xs"
-                      : "text-[#3D4C44] hover:text-[#16201A] hover:bg-white/70"
-                  }`}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${activeTab === "photo"
+                    ? "bg-[#145A45] text-white shadow-xs"
+                    : "text-[#3D4C44] hover:text-[#16201A] hover:bg-white/70"
+                    }`}
                 >
                   <Camera className="size-4" />
                   <span>{lang === "hi" ? "पर्चा फोटो" : "Slip Photo"}</span>
@@ -580,11 +579,10 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                 <button
                   type="button"
                   onClick={() => handleTabChange("voice")}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${
-                    activeTab === "voice"
-                      ? "bg-[#145A45] text-white shadow-xs"
-                      : "text-[#3D4C44] hover:text-[#16201A] hover:bg-white/70"
-                  }`}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${activeTab === "voice"
+                    ? "bg-[#145A45] text-white shadow-xs"
+                    : "text-[#3D4C44] hover:text-[#16201A] hover:bg-white/70"
+                    }`}
                 >
                   <Mic className="size-4" />
                   <span>{lang === "hi" ? "बोलकर बताएं" : "By Voice"}</span>
@@ -593,11 +591,10 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                 <button
                   type="button"
                   onClick={() => handleTabChange("text")}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${
-                    activeTab === "text"
-                      ? "bg-[#145A45] text-white shadow-xs"
-                      : "text-[#3D4C44] hover:text-[#16201A] hover:bg-white/70"
-                  }`}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${activeTab === "text"
+                    ? "bg-[#145A45] text-white shadow-xs"
+                    : "text-[#3D4C44] hover:text-[#16201A] hover:bg-white/70"
+                    }`}
                 >
                   <FileText className="size-4" />
                   <span>{lang === "hi" ? "लिस्ट लिखें" : "Type List"}</span>
@@ -783,22 +780,20 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                         <button
                           type="button"
                           onClick={() => handleSwitchVoiceLang("hi")}
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
-                            voiceLang === "hi"
-                              ? "bg-white text-[#145A45] shadow-xs"
-                              : "text-white/70 hover:text-white"
-                          }`}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${voiceLang === "hi"
+                            ? "bg-white text-[#145A45] shadow-xs"
+                            : "text-white/70 hover:text-white"
+                            }`}
                         >
                           🇮🇳 हिन्दी
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSwitchVoiceLang("en")}
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
-                            voiceLang === "en"
-                              ? "bg-white text-[#145A45] shadow-xs"
-                              : "text-white/70 hover:text-white"
-                          }`}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${voiceLang === "en"
+                            ? "bg-white text-[#145A45] shadow-xs"
+                            : "text-white/70 hover:text-white"
+                            }`}
                         >
                           🇬🇧 English
                         </button>
@@ -817,11 +812,10 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                       <button
                         type="button"
                         onClick={toggleVoiceRecording}
-                        className={`relative z-10 flex size-20 sm:size-24 items-center justify-center rounded-full transition-all duration-300 active:scale-95 cursor-pointer ${
-                          isRecording
-                            ? "bg-gradient-to-tr from-red-600 via-rose-500 to-amber-500 text-white shadow-[0_0_35px_rgba(239,68,68,0.6)] ring-4 ring-red-300/60 scale-105"
-                            : "bg-gradient-to-tr from-white/20 via-white/10 to-white/5 text-white border-2 border-white/40 hover:border-white hover:bg-white/25 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
-                        }`}
+                        className={`relative z-10 flex size-20 sm:size-24 items-center justify-center rounded-full transition-all duration-300 active:scale-95 cursor-pointer ${isRecording
+                          ? "bg-gradient-to-tr from-red-600 via-rose-500 to-amber-500 text-white shadow-[0_0_35px_rgba(239,68,68,0.6)] ring-4 ring-red-300/60 scale-105"
+                          : "bg-gradient-to-tr from-white/20 via-white/10 to-white/5 text-white border-2 border-white/40 hover:border-white hover:bg-white/25 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+                          }`}
                         aria-label={isRecording ? "Stop recording" : "Start recording"}
                       >
                         {isRecording ? (
@@ -849,11 +843,10 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                       ].map((bar, idx) => (
                         <span
                           key={idx}
-                          className={`w-1.5 rounded-full transition-all duration-200 ${
-                            isRecording
-                              ? `${bar.activeH} ${bar.delay} bg-gradient-to-t from-[#E3B341] to-red-400 animate-pulse`
-                              : `${bar.h} bg-white/25`
-                          }`}
+                          className={`w-1.5 rounded-full transition-all duration-200 ${isRecording
+                            ? `${bar.activeH} ${bar.delay} bg-gradient-to-t from-[#E3B341] to-red-400 animate-pulse`
+                            : `${bar.h} bg-white/25`
+                            }`}
                         />
                       ))}
                     </div>
@@ -926,8 +919,8 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                                     ? "चिप्स देखें"
                                     : "View Chips"
                                   : lang === "hi"
-                                  ? "एडिट करें"
-                                  : "Edit Text"}
+                                    ? "एडिट करें"
+                                    : "Edit Text"}
                               </span>
                             </button>
                             <button
@@ -1065,114 +1058,113 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
                 {recognizedItems.map((item, idx) => {
                   const avail = getMatchedAvailability(item);
                   return (
-                  <div
-                    key={idx}
-                    className={`p-2.5 sm:p-3 rounded-2xl border flex items-center justify-between gap-3 transition-all ${
-                      avail.available
+                    <div
+                      key={idx}
+                      className={`p-2.5 sm:p-3 rounded-2xl border flex items-center justify-between gap-3 transition-all ${avail.available
                         ? "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]"
                         : "border-amber-200 bg-amber-50/50"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      {item.image_url ? (
-                        <img
-                          src={item.image_url}
-                          alt={item.product_name}
-                          className="size-10 rounded-xl object-contain bg-[#FAF8F2] p-1 border border-[#E4DFD5] shrink-0"
-                        />
-                      ) : (
-                        <div className="size-10 rounded-xl bg-[#FAF8F2] border border-[#E4DFD5] flex items-center justify-center text-[#145A45] shrink-0">
-                          <ShoppingBag className="size-5" />
-                        </div>
-                      )}
+                        }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.product_name}
+                            className="size-10 rounded-xl object-contain bg-[#FAF8F2] p-1 border border-[#E4DFD5] shrink-0"
+                          />
+                        ) : (
+                          <div className="size-10 rounded-xl bg-[#FAF8F2] border border-[#E4DFD5] flex items-center justify-center text-[#145A45] shrink-0">
+                            <ShoppingBag className="size-5" />
+                          </div>
+                        )}
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="text-xs sm:text-[13px] font-bold text-[#16201A] truncate">
-                            {getProductName(
-                              {
-                                name: item.product_name,
-                                name_hi: item.product_name_hi ?? null,
-                                slug: item.slug,
-                              },
-                              item.slug
-                            )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="text-xs sm:text-[13px] font-bold text-[#16201A] truncate">
+                              {getProductName(
+                                {
+                                  name: item.product_name,
+                                  name_hi: item.product_name_hi ?? null,
+                                  slug: item.slug,
+                                },
+                                item.slug
+                              )}
+                            </p>
+                            <span className="text-[10px] font-semibold text-[#145A45] bg-[#E6EFE8] px-1.5 py-0.2 rounded-md">
+                              {getVariantLabel({
+                                label: item.variant_label,
+                                label_en: item.variant_label_en ?? null,
+                                label_hi: item.variant_label_hi ?? null,
+                              })}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-[#3D4C44] truncate mt-0.5">
+                            {lang === "hi" ? "पर्चे से:" : "From note:"} "{item.original_item}"
                           </p>
-                          <span className="text-[10px] font-semibold text-[#145A45] bg-[#E6EFE8] px-1.5 py-0.2 rounded-md">
-                            {getVariantLabel({
-                              label: item.variant_label,
-                              label_en: item.variant_label_en ?? null,
-                              label_hi: item.variant_label_hi ?? null,
-                            })}
-                          </span>
                         </div>
-                        <p className="text-[10px] text-[#3D4C44] truncate mt-0.5">
-                          {lang === "hi" ? "पर्चे से:" : "From note:"} "{item.original_item}"
-                        </p>
+                      </div>
+
+                      {/* Quantity & Price */}
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        {avail.available ? (
+                          <>
+                            <div className="flex items-center rounded-xl border border-[#E4DFD5] bg-[#FAF8F2] p-0.5">
+                              <button
+                                type="button"
+                                aria-label={lang === "hi" ? "मात्रा घटाएं" : "Decrease quantity"}
+                                onClick={() => handleUpdateQty(idx, -1)}
+                                className="size-6 rounded-lg bg-white flex items-center justify-center text-[#16201A] hover:bg-stone-100 cursor-pointer shadow-2xs"
+                              >
+                                <Minus className="size-3" />
+                              </button>
+                              <span className="w-7 text-center text-xs font-bold text-[#16201A]">
+                                {Math.min(item.quantity, avail.liveStock)}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={lang === "hi" ? "मात्रा बढ़ाएं" : "Increase quantity"}
+                                disabled={item.quantity >= avail.liveStock}
+                                onClick={() => handleUpdateQty(idx, 1)}
+                                className="size-6 rounded-lg bg-white flex items-center justify-center text-[#16201A] hover:bg-stone-100 disabled:opacity-40 cursor-pointer shadow-2xs"
+                              >
+                                <Plus className="size-3" />
+                              </button>
+                            </div>
+
+                            <div className="text-right min-w-[55px]">
+                              <span className="text-xs font-black text-[#145A45] block">
+                                {inr(avail.livePrice * Math.min(item.quantity, avail.liveStock))}
+                              </span>
+                              {avail.liveMrp > avail.livePrice && (
+                                <span className="text-[10px] text-[#8C827A] line-through block">
+                                  {inr(avail.liveMrp * Math.min(item.quantity, avail.liveStock))}
+                                </span>
+                              )}
+                            </div>
+                          </>
+                        ) : item.matched ? (
+                          <div className="flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-100/80 px-2 py-1 rounded-xl">
+                            <AlertCircle className="size-3.5" />
+                            <span>{lang === "hi" ? "आउट ऑफ स्टॉक" : "Out of stock"}</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-100/80 px-2 py-1 rounded-xl">
+                            <AlertCircle className="size-3.5" />
+                            <span>{lang === "hi" ? "उपलब्ध नहीं" : "Not available"}</span>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          aria-label={lang === "hi" ? "सामान हटाएं" : "Remove item"}
+                          onClick={() => handleRemoveItem(idx)}
+                          className="text-[#8C827A] hover:text-red-600 p-1 transition-colors cursor-pointer"
+                          title={lang === "hi" ? "हटाएं" : "Remove"}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
                       </div>
                     </div>
-
-                    {/* Quantity & Price */}
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      {avail.available ? (
-                        <>
-                          <div className="flex items-center rounded-xl border border-[#E4DFD5] bg-[#FAF8F2] p-0.5">
-                            <button
-                              type="button"
-                              aria-label={lang === "hi" ? "मात्रा घटाएं" : "Decrease quantity"}
-                              onClick={() => handleUpdateQty(idx, -1)}
-                              className="size-6 rounded-lg bg-white flex items-center justify-center text-[#16201A] hover:bg-stone-100 cursor-pointer shadow-2xs"
-                            >
-                              <Minus className="size-3" />
-                            </button>
-                            <span className="w-7 text-center text-xs font-bold text-[#16201A]">
-                              {Math.min(item.quantity, avail.liveStock)}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={lang === "hi" ? "मात्रा बढ़ाएं" : "Increase quantity"}
-                              disabled={item.quantity >= avail.liveStock}
-                              onClick={() => handleUpdateQty(idx, 1)}
-                              className="size-6 rounded-lg bg-white flex items-center justify-center text-[#16201A] hover:bg-stone-100 disabled:opacity-40 cursor-pointer shadow-2xs"
-                            >
-                              <Plus className="size-3" />
-                            </button>
-                          </div>
-
-                          <div className="text-right min-w-[55px]">
-                            <span className="text-xs font-black text-[#145A45] block">
-                              {inr(avail.livePrice * Math.min(item.quantity, avail.liveStock))}
-                            </span>
-                            {avail.liveMrp > avail.livePrice && (
-                              <span className="text-[10px] text-[#8C827A] line-through block">
-                                {inr(avail.liveMrp * Math.min(item.quantity, avail.liveStock))}
-                              </span>
-                            )}
-                          </div>
-                        </>
-                      ) : item.matched ? (
-                        <div className="flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-100/80 px-2 py-1 rounded-xl">
-                          <AlertCircle className="size-3.5" />
-                          <span>{lang === "hi" ? "आउट ऑफ स्टॉक" : "Out of stock"}</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-100/80 px-2 py-1 rounded-xl">
-                          <AlertCircle className="size-3.5" />
-                          <span>{lang === "hi" ? "उपलब्ध नहीं" : "Not available"}</span>
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        aria-label={lang === "hi" ? "सामान हटाएं" : "Remove item"}
-                        onClick={() => handleRemoveItem(idx)}
-                        className="text-[#8C827A] hover:text-red-600 p-1 transition-colors cursor-pointer"
-                        title={lang === "hi" ? "हटाएं" : "Remove"}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </div>
-                  </div>
                   );
                 })}
               </div>

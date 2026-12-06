@@ -48,6 +48,7 @@ export function Header() {
   const { lang, setLang, t, formatStatus, getCategoryName, getProductName } = useLanguage();
   const navigate = useNavigate();
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
+  const currentSearchStr = useRouterState({ select: (s) => s.location.searchStr });
   const isCheckoutRoute = currentPath === "/checkout";
 
   const [term, setTerm] = useState("");
@@ -67,10 +68,14 @@ export function Header() {
     }
   };
 
-  // Automatically dismiss suggestions popover when navigating routes
+  // Automatically dismiss suggestions & sync search input with URL ?q= across route/category transitions
   useEffect(() => {
     setShowSuggestions(false);
-  }, [currentPath]);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(currentSearchStr);
+    const urlQ = params.get("q");
+    setTerm(urlQ ? urlQ : "");
+  }, [currentPath, currentSearchStr]);
 
   // Dismiss suggestions on Escape key
   useEffect(() => {
@@ -400,17 +405,17 @@ export function Header() {
                   </div>
                 </div>
 
-                {/* ─── LAPTOP / DESKTOP VIEW (Clean Un-Boxed Center Marquee + Crisp Side Info) ─── */}
-                <div className="hidden md:flex items-center shrink-0">{fulfillmentInline}</div>
+                {/* ─── DESKTOP MARQUEE VIEW (Clean margin separator prevents ticker colliding with static badge) ─── */}
+                <div className="hidden md:flex items-center shrink-0 mr-2">{fulfillmentInline}</div>
 
-                <div className="hidden md:flex items-center flex-1 min-w-0 overflow-hidden marquee-mask-x px-4">
-                  <div className="animate-marquee-desktop px-4">
+                <div className="hidden md:flex items-center flex-1 min-w-0 overflow-hidden marquee-mask-x">
+                  <div className="animate-marquee-desktop px-6">
                     {renderDesktopMarqueeTrack("a")}
                     <div aria-hidden="true">{renderDesktopMarqueeTrack("b")}</div>
                   </div>
                 </div>
 
-                <div className="hidden md:flex items-center justify-end shrink-0">
+                <div className="hidden md:flex items-center justify-end shrink-0 ml-1">
                   {rightControlsDesktop}
                 </div>
 
@@ -430,9 +435,9 @@ export function Header() {
         style={{ fontFeatureSettings: '"ss01", "cv11"' }}
       >
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <div className="container-page flex h-15 sm:h-16 items-center justify-between gap-2 sm:gap-4 md:gap-6">
-            {/* Mobile Menu Trigger (Drawer) — Crisp Circular Pill with 3-Line Menu */}
-            <div className="flex md:hidden items-center shrink-0">
+          <div className="container-page flex h-15 sm:h-16 items-center justify-between gap-2 sm:gap-3 lg:gap-6">
+            {/* Mobile & Tablet Menu Trigger (Drawer — aligns seamlessly with lg:hidden MobileNav) */}
+            <div className="flex lg:hidden items-center shrink-0">
               <SheetTrigger asChild>
                 <button
                   type="button"
@@ -454,20 +459,20 @@ export function Header() {
               </SheetTrigger>
             </div>
 
-            {/* Brand Identity with Store Emblem (Desktop Left, Mobile Center) */}
+            {/* Brand Identity with Store Emblem (Desktop Left, Mobile/Tablet Centered & Unclipped) */}
             <Link
               to="/"
               preload="intent"
-              className="flex items-center gap-2.5 text-center md:text-left justify-center md:justify-start group shrink-0 min-w-0 py-0.5 flex-1 md:flex-initial"
+              className="flex items-center gap-2.5 text-center lg:text-left justify-center lg:justify-start group shrink-0 min-w-0 py-0.5 flex-1 lg:flex-initial"
             >
-              <div className="hidden md:grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#145A45] via-[#104A38] to-[#0A3628] text-[#F5D061] shadow-[0_2px_8px_rgba(10,54,40,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] border border-[#1E6B53] shrink-0 group-hover:scale-105 transition-transform duration-200">
+              <div className="hidden lg:grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#145A45] via-[#104A38] to-[#0A3628] text-[#F5D061] shadow-[0_2px_8px_rgba(10,54,40,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] border border-[#1E6B53] shrink-0 group-hover:scale-105 transition-transform duration-200">
                 <Store className="size-5 text-[#F5D061]" />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="font-brand-hindi text-[17.5px] sm:text-[19px] md:text-[22px] font-bold text-[#0B4635] tracking-normal leading-normal py-0.5 group-hover:text-[#145A45] transition-colors drop-shadow-[0_1px_1px_rgba(11,70,53,0.08)]">
+                <span className="font-brand-hindi text-[17.5px] sm:text-[20px] lg:text-[22px] font-bold text-[#0B4635] tracking-normal leading-[1.2] whitespace-nowrap group-hover:text-[#145A45] transition-colors drop-shadow-[0_1px_1px_rgba(11,70,53,0.08)]">
                   {t.storeName}
                 </span>
-                <span className="text-[9.5px] sm:text-[10px] md:text-[11px] font-medium text-[#667085] flex items-center justify-center md:justify-start gap-1 leading-normal tracking-normal truncate mt-0.5">
+                <span className="text-[9.5px] sm:text-[10.5px] lg:text-[11px] font-medium text-[#667085] flex items-center justify-center lg:justify-start gap-1 leading-tight tracking-normal truncate mt-0.5">
                   <MapPin className="size-3 text-[#D97706] shrink-0" />
                   <span>
                     {lang === "hi" ? "रामनगर चौराहा, अड्डा बाजार" : "Ramnagar Chauraha, Adda Bazar"}
@@ -476,8 +481,8 @@ export function Header() {
               </div>
             </Link>
 
-            {/* ─── DESKTOP NAVIGATION TABS (Fills the center void gracefully) ─── */}
-            <nav className="hidden md:flex items-center justify-center gap-1 lg:gap-1.5 flex-1 max-w-xl mx-auto px-2">
+            {/* ─── DESKTOP NAVIGATION TABS (lg+ only so 768px Tablet never wraps nav pills or duplicates bottom bar) ─── */}
+            <nav className="hidden lg:flex items-center justify-center gap-1 lg:gap-1.5 flex-1 max-w-xl mx-auto px-2">
               <Link
                 to="/"
                 preload="intent"
@@ -568,11 +573,11 @@ export function Header() {
                 </svg>
               </a>
 
-              {/* Desktop Cart Pill Button (Visible across all desktop routes including /product/<slug>) */}
+              {/* Desktop & Tablet Cart Pill Button */}
               <Link
                 to="/cart"
                 preload="intent"
-                className={`hidden md:flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all shadow-xs shrink-0 ${
+                className={`hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap ${
                   cartCount > 0
                     ? "bg-[#145A45] text-white border border-[#145A45] hover:bg-[#0E4333]"
                     : "border border-[rgba(20,90,69,0.14)] bg-[#FAF8F5] text-[#16201A] hover:bg-[#EBF3ED] hover:border-[#145A45]/30"
@@ -589,10 +594,10 @@ export function Header() {
                 )}
               </Link>
 
-              {/* Account Link */}
+              {/* Account Link (Desktop) */}
               <Link
                 to="/account"
-                className="hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-[#2D3748] hover:text-[#145A45] hover:bg-[#EBF3ED] hover:border-[#145A45]/30 border border-[rgba(20,90,69,0.14)] bg-[#FAF8F5] transition-all shadow-xs"
+                className="hidden lg:flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-[#2D3748] hover:text-[#145A45] hover:bg-[#EBF3ED] hover:border-[#145A45]/30 border border-[rgba(20,90,69,0.14)] bg-[#FAF8F5] transition-all shadow-xs whitespace-nowrap"
                 title={user ? t.myAccount : t.login}
               >
                 <User className="size-3.5 text-[#145A45]" />
@@ -605,8 +610,8 @@ export function Header() {
                 </span>
               </Link>
 
-              {/* Mobile Actions: Phone & WhatsApp paired together seamlessly */}
-              <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              {/* Mobile & Tablet Quick Phone & WhatsApp Actions */}
+              <div className="flex lg:hidden items-center gap-1.5 shrink-0">
                 {/* Phone Order Direct Button */}
                 <button
                   type="button"
@@ -648,20 +653,20 @@ export function Header() {
             side="left"
             className="w-[84vw] max-w-[340px] p-0 text-[#16201A] flex flex-col h-[100dvh] bg-[#FAF9F5] border-r border-[#D6E4DB] overflow-hidden"
           >
-            {/* 1. Royal Emerald Brand Header + Live Status & Language */}
+            {/* 1. Compact Royal Emerald Brand Header + Live Status & Language */}
             <SheetHeader className="p-0 border-b border-[#E3EAE5] bg-[#F7FAF8] text-left shrink-0 space-y-0">
-              <div className="bg-gradient-to-br from-[#07271D] via-[#0E4635] to-[#145A45] px-4 pt-4 pb-3.5 text-white relative overflow-hidden">
+              <div className="bg-gradient-to-br from-[#07271D] via-[#0E4635] to-[#145A45] px-4 pt-3 pb-2.5 text-white relative overflow-hidden">
                 <div className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-[#F5D061]/10 blur-xl" />
 
                 <div className="flex items-center gap-2.5 pr-10 min-w-0 relative">
-                  <div className="grid size-10 place-items-center rounded-full bg-white/12 border border-[#F5D061]/45 text-[#F5D061] shadow-[0_2px_10px_rgba(0,0,0,0.22)] shrink-0">
-                    <Store className="size-5 text-[#F5D061]" />
+                  <div className="grid size-9 place-items-center rounded-full bg-white/12 border border-[#F5D061]/45 text-[#F5D061] shadow-[0_2px_10px_rgba(0,0,0,0.22)] shrink-0">
+                    <Store className="size-4.5 text-[#F5D061]" />
                   </div>
                   <div className="min-w-0">
-                    <SheetTitle className="font-brand-hindi text-[17px] font-bold text-white tracking-normal leading-snug truncate">
+                    <SheetTitle className="font-brand-hindi text-[16px] font-bold text-white tracking-normal leading-snug truncate">
                       {t.storeName}
                     </SheetTitle>
-                    <p className="text-[10.5px] font-medium text-emerald-100/85 leading-snug truncate flex items-center gap-1 mt-0.5">
+                    <p className="text-[10px] font-medium text-emerald-100/85 leading-snug truncate flex items-center gap-1 mt-0.5">
                       <MapPin className="size-2.5 text-[#F5D061] shrink-0" />
                       <span className="truncate">
                         {lang === "hi"
@@ -673,8 +678,8 @@ export function Header() {
                 </div>
 
                 {/* Live Store Status + Quick Language Toggle */}
-                <div className="mt-3 flex items-center justify-between gap-2 relative">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-white/15 px-2.5 py-1 text-[10.5px] font-semibold text-white/95 min-w-0">
+                <div className="mt-2.5 flex items-center justify-between gap-2 relative">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white/95 min-w-0">
                     <span className="relative flex size-2 shrink-0">
                       <span
                         className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
@@ -717,15 +722,15 @@ export function Header() {
                 </div>
               </div>
 
-              {/* User Account Card */}
-              <div className="p-3 bg-[#F6FAF7]">
-                <div className="flex items-center justify-between gap-2 rounded-2xl bg-white p-2.5 border border-[#DCE8E0] shadow-[0_1px_4px_rgba(20,90,69,0.05)]">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="grid size-9 place-items-center rounded-full bg-[#EBF5EE] border border-[#C5E7D2] text-[#145A45] font-extrabold text-xs shrink-0">
+              {/* Compact User Account Card */}
+              <div className="p-2.5 bg-[#F6FAF7]">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-white p-2 border border-[#DCE8E0] shadow-[0_1px_4px_rgba(20,90,69,0.05)]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="grid size-8 place-items-center rounded-full bg-[#EBF5EE] border border-[#C5E7D2] text-[#145A45] font-extrabold text-xs shrink-0">
                       {user ? (
                         profile?.full_name?.[0]?.toUpperCase() || "U"
                       ) : (
-                        <User className="size-4 text-[#145A45]" />
+                        <User className="size-3.5 text-[#145A45]" />
                       )}
                     </div>
                     <div className="min-w-0">
@@ -737,7 +742,7 @@ export function Header() {
                             ? "नमस्ते! स्वागत है"
                             : "Welcome Guest"}
                       </p>
-                      <p className="text-[10.5px] text-[#3D4C44] truncate">
+                      <p className="text-[10px] text-[#3D4C44] truncate">
                         {user
                           ? lang === "hi"
                             ? "अकाउंट सक्रिय है"
@@ -751,7 +756,7 @@ export function Header() {
                   <Link
                     to="/account"
                     onClick={() => setMenuOpen(false)}
-                    className="shrink-0 rounded-full bg-[#145A45] hover:bg-[#0E4333] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-xs transition-colors"
+                    className="shrink-0 rounded-full bg-[#145A45] hover:bg-[#0E4333] px-3 py-1 text-[11px] font-bold text-white shadow-xs transition-colors"
                   >
                     {user ? (lang === "hi" ? "देखें" : "View") : lang === "hi" ? "लॉगिन" : "Login"}
                   </Link>
@@ -1196,15 +1201,15 @@ export function Header() {
 
               {/* Right: AI Quick Action Strip */}
               <div className="flex items-center shrink-0 gap-1 sm:gap-2 lg:gap-3 xl:gap-4">
-                {/* 1. AI सहायक ("thoda lamba sa" Elongated Capsule) */}
+                {/* 1. AI सहायक Direct Launch Capsule */}
                 <button
                   type="button"
-                  onClick={() => setShowHowItWorks(true)}
+                  onClick={() => handleAIMode("text")}
                   className="group flex items-center gap-2 rounded-2xl bg-[#E6F5EC] border border-[#C5E7D2] hover:bg-[#DBF0E3] hover:border-[#A6DBB9] px-2.5 py-1 text-left transition-all active:scale-95 cursor-pointer shadow-2xs shrink-0"
                   title={
                     lang === "hi"
-                      ? "AI राशन सहायक कैसे काम करता है? देखें"
-                      : "How AI Grocery Assistant Works"
+                      ? "1-क्लिक में राशन थैला भरें (AI सहायक)"
+                      : "1-Click Basket with AI Assistant"
                   }
                 >
                   <div className="grid size-7.5 place-items-center rounded-xl bg-white border border-[#C5E7D2] text-[#145A45] shadow-xs shrink-0 group-hover:scale-105 transition-transform">

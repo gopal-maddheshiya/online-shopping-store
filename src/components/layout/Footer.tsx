@@ -303,7 +303,7 @@ export function Footer() {
           isCheckoutRoute
             ? "pb-6"
             : hasFloatingCartBar
-              ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
+              ? "pb-[calc(7.75rem+env(safe-area-inset-bottom))]"
               : "pb-[calc(4.75rem+env(safe-area-inset-bottom))]"
         } lg:pb-4`}
       >
@@ -315,34 +315,30 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Desktop Floating WhatsApp Quick Order Button (appears after scrolling past fold so it never overlaps 8th category card, & tucks away at Footer Timings) */}
-      {!hideFloatingWhatsapp && (
+      {/* Desktop Floating WhatsApp Quick Order Button (hidden when FloatingCartBar is shown so two green pills never stack over products) */}
+      {!hideFloatingWhatsapp && !hasFloatingCartBar && (
         <div
-          className={`fixed right-8 z-40 hidden lg:flex transition-all duration-300 ${
-            cartCount > 0 && currentPath !== "/cart" && !currentPath.startsWith("/product/")
-              ? "lg:bottom-36"
-              : "lg:bottom-6"
-          } ${
+          className={`fixed right-7 z-40 hidden lg:flex bottom-6 transition-all duration-300 ${
             !hasScrolledPastFold || isTimingsVisible
               ? "opacity-0 pointer-events-none translate-y-3"
               : "opacity-100 translate-y-0"
-          }`}
+            }`}
         >
-        <a
-          href={waHref(
-            whatsapp,
-            lang === "hi"
-              ? "नमस्ते अरुण गोपाल ट्रेडर्स, मुझे किराने का सामान ऑर्डर करना है।"
-              : "Namaste! I want to order grocery items from Arun Gopal Traders."
-          )}
-          target="_blank"
-          rel="noreferrer"
-          className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-[#25D366] to-[#128C7E] hover:from-[#1EBD5A] hover:to-[#0F7569] px-4.5 py-2.5 text-xs font-bold text-white shadow-[0_6px_20px_rgba(37,211,102,0.4),inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105 active:scale-95 border border-[#3FE07C] transition-all"
-          aria-label={lang === "hi" ? "व्हाट्सएप पर ऑर्डर करें" : "Order on WhatsApp"}
-        >
-          <MessageCircle className="size-4.5 fill-white text-[#128C7E]" />
-          <span>{lang === "hi" ? "व्हाट्सएप ऑर्डर" : "WhatsApp Quick Order"}</span>
-        </a>
+          <a
+            href={waHref(
+              whatsapp,
+              lang === "hi"
+                ? "नमस्ते अरुण गोपाल ट्रेडर्स, मुझे किराने का सामान ऑर्डर करना है।"
+                : "Namaste! I want to order grocery items from Arun Gopal Traders."
+            )}
+            target="_blank"
+            rel="noreferrer"
+            className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-[#25D366] to-[#128C7E] hover:from-[#1EBD5A] hover:to-[#0F7569] px-4.5 py-2.5 text-xs font-bold text-white shadow-[0_6px_20px_rgba(37,211,102,0.4),inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105 active:scale-95 border border-[#3FE07C] transition-all"
+            aria-label={lang === "hi" ? "व्हाट्सएप पर ऑर्डर करें" : "Order on WhatsApp"}
+          >
+            <MessageCircle className="size-4.5 fill-white text-[#128C7E]" />
+            <span>{lang === "hi" ? "व्हाट्सएप ऑर्डर" : "WhatsApp Quick Order"}</span>
+          </a>
         </div>
       )}
     </footer>

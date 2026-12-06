@@ -373,7 +373,7 @@ function HeroSlider({ images, storeName }: { images: string[]; storeName: string
           onMouseLeave={() => setIsPaused(false)}
         >
           <div
-            className="flex select-none gap-0 sm:gap-5 md:gap-6 lg:gap-7"
+            className="flex select-none gap-0 sm:gap-4 lg:gap-5"
             style={{
               willChange: "transform",
               backfaceVisibility: "hidden",
@@ -382,7 +382,7 @@ function HeroSlider({ images, storeName }: { images: string[]; storeName: string
             {loopImages.map((imgUrl, idx) => (
               <div
                 key={idx}
-                className="shrink-0 grow-0 basis-full sm:basis-[58%] lg:basis-[45.5%] min-w-0 last:mr-0 last:sm:mr-5 last:md:mr-6 last:lg:mr-7"
+                className="shrink-0 grow-0 basis-full sm:basis-[48.8%] lg:basis-[49%] min-w-0 last:mr-0 last:sm:mr-4 last:lg:mr-5"
               >
                 <div
                   className="relative w-full aspect-[1536/750] rounded-flipkart-hero overflow-hidden border border-[#BEE7CE]/90 bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] shadow-[0_8px_24px_-4px_rgba(20,90,69,0.13),0_3px_8px_-2px_rgba(0,0,0,0.04),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] transition-all duration-300 group/slide isolate group-hover/slide:shadow-[0_12px_28px_-4px_rgba(20,90,69,0.22)]"
@@ -406,7 +406,7 @@ function HeroSlider({ images, storeName }: { images: string[]; storeName: string
           </div>
         </div>
 
-        {/* Desktop Left & Right Arrow Navigation (Flipkart Style with 3D tactile elevation) */}
+        {/* Desktop Left & Right Arrow Navigation (Accessible on hover, focus, and touch tablets) */}
         <button
           type="button"
           onClick={() => {
@@ -414,7 +414,7 @@ function HeroSlider({ images, storeName }: { images: string[]; storeName: string
             handleManualAction();
           }}
           aria-label="Previous banner"
-          className="hidden sm:grid absolute left-3 top-1/2 -translate-y-1/2 size-9 place-items-center rounded-full bg-white/95 hover:bg-[#145A45] text-[#145A45] hover:text-white shadow-[0_4px_12px_rgba(20,90,69,0.15),inset_0_1px_0_rgba(255,255,255,0.95)] border border-[#CDE5D6] hover:border-[#145A45] opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 cursor-pointer backdrop-blur-xs hover:scale-105 hover:shadow-[0_6px_18px_rgba(20,90,69,0.25)] active:scale-95"
+          className="hidden sm:grid absolute left-3 top-1/2 -translate-y-1/2 size-9 place-items-center rounded-full bg-white/95 hover:bg-[#145A45] text-[#145A45] hover:text-white shadow-[0_4px_12px_rgba(20,90,69,0.15),inset_0_1px_0_rgba(255,255,255,0.95)] border border-[#CDE5D6] hover:border-[#145A45] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-95 transition-all duration-200 z-10 cursor-pointer backdrop-blur-xs hover:scale-105 hover:shadow-[0_6px_18px_rgba(20,90,69,0.25)] active:scale-95"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -425,7 +425,7 @@ function HeroSlider({ images, storeName }: { images: string[]; storeName: string
             handleManualAction();
           }}
           aria-label="Next banner"
-          className="hidden sm:grid absolute right-3 top-1/2 -translate-y-1/2 size-9 place-items-center rounded-full bg-white/95 hover:bg-[#145A45] text-[#145A45] hover:text-white shadow-[0_4px_12px_rgba(20,90,69,0.15),inset_0_1px_0_rgba(255,255,255,0.95)] border border-[#CDE5D6] hover:border-[#145A45] opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 cursor-pointer backdrop-blur-xs hover:scale-105 hover:shadow-[0_6px_18px_rgba(20,90,69,0.25)] active:scale-95"
+          className="hidden sm:grid absolute right-3 top-1/2 -translate-y-1/2 size-9 place-items-center rounded-full bg-white/95 hover:bg-[#145A45] text-[#145A45] hover:text-white shadow-[0_4px_12px_rgba(20,90,69,0.15),inset_0_1px_0_rgba(255,255,255,0.95)] border border-[#CDE5D6] hover:border-[#145A45] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-95 transition-all duration-200 z-10 cursor-pointer backdrop-blur-xs hover:scale-105 hover:shadow-[0_6px_18px_rgba(20,90,69,0.25)] active:scale-95"
         >
           <ChevronRight className="size-5" />
         </button>
@@ -973,6 +973,15 @@ function PremiumStoreHome() {
 
               const headingTitle = lang === "hi" ? heading.title_hi : (heading.title_en || heading.title_hi);
 
+              const isFiveRow = items.length === 5;
+              const gridColsClass = isFiveRow
+                ? "flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1 sm:grid sm:grid-cols-5 sm:gap-3 lg:gap-3.5 xl:gap-4"
+                : items.length <= 4
+                  ? "grid grid-cols-4 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
+                  : items.length === 6
+                    ? "grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
+                    : "grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4";
+
               return (
                 <div key={heading.id} className="gsap-reveal-section space-y-2.5 sm:space-y-3">
                   <div className="flex items-center justify-between gap-3 pb-1 border-b border-[#D5E4D9]/80">
@@ -980,9 +989,10 @@ function PremiumStoreHome() {
                       {headingTitle}
                     </h3>
 
-                    {/* Flipkart Style Clean Arrow Button */}
+                    {/* Section View All Button linked cleanly to this group's primary category */}
                     <Link
                       to="/shop"
+                      search={{ category: items[0]?.slug }}
                       aria-label={lang === "hi" ? `${headingTitle} - सभी देखें` : `View all ${headingTitle}`}
                       className="flex size-7 sm:size-8 items-center justify-center rounded-full bg-white hover:bg-[#145A45] text-[#18221D] hover:text-white border border-[#D5E4D9] hover:border-[#145A45] shadow-2xs hover:shadow-xs transition-all shrink-0 active:scale-90 cursor-pointer"
                     >
@@ -990,21 +1000,23 @@ function PremiumStoreHome() {
                     </Link>
                   </div>
 
-                  <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-6 xl:grid-cols-8 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4">
+                  <div className={gridColsClass}>
                     {items.map((c) => {
                       return (
                         <Link
                           key={c.id}
                           to="/shop"
                           search={{ category: c.slug }}
-                          className="group flex flex-col items-center text-center w-full active:scale-[0.96] transition-transform duration-150"
+                          className={`group flex flex-col items-center text-center active:scale-[0.96] transition-transform duration-150 ${
+                            isFiveRow ? "shrink-0 basis-[23.5%] sm:basis-auto sm:w-full snap-start" : "w-full"
+                          }`}
                         >
                           <div
                             className="relative w-full aspect-[1/1.02] rounded-[14px] overflow-hidden transition-all duration-200 bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_4px_10px_-2px_rgba(20,90,69,0.13),0_2px_4px_-1px_rgba(0,0,0,0.05),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-2px_0_rgba(20,90,69,0.09)] group-hover:-translate-y-1 group-hover:shadow-[0_8px_18px_-3px_rgba(20,90,69,0.22),0_4px_6px_-2px_rgba(0,0,0,0.06),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(20,90,69,0.12)] group-hover:border-[#98D8AF] group-active:translate-y-0 group-active:scale-[0.97]"
                           >
                             <CategoryThumbnail category={c} name={getCategoryName(c)} />
                           </div>
-                          <span className="mt-1.5 sm:mt-2 text-[13.5px] sm:text-[14px] lg:text-[14.5px] font-semibold text-[#18221D] group-hover:text-[#145A45] leading-[1.48] tracking-normal text-center line-clamp-2 min-h-[2.96em] flex items-start justify-center px-0.5 transition-colors">
+                          <span className="mt-1.5 sm:mt-2 text-[13px] sm:text-[14px] lg:text-[14.5px] font-semibold text-[#18221D] group-hover:text-[#145A45] leading-[1.42] tracking-normal text-center line-clamp-2 min-h-[2.84em] flex items-start justify-center px-0.5 transition-colors">
                             {getCategoryName(c)}
                           </span>
                         </Link>
@@ -1022,9 +1034,10 @@ function PremiumStoreHome() {
                     {lang === "hi" ? "अन्य श्रेणियाँ" : "Other Categories"}
                   </h3>
 
-                  {/* Flipkart Style Clean Arrow Button */}
+                  {/* Section View All Button linked cleanly to first uncategorized group */}
                   <Link
                     to="/shop"
+                    search={{ category: uncategorizedCategories[0]?.slug }}
                     aria-label={lang === "hi" ? "अन्य श्रेणियाँ - सभी देखें" : "View all other categories"}
                     className="flex size-7 sm:size-8 items-center justify-center rounded-full bg-white hover:bg-[#145A45] text-[#18221D] hover:text-white border border-[#D5E4D9] hover:border-[#145A45] shadow-2xs hover:shadow-xs transition-all shrink-0 active:scale-90 cursor-pointer"
                   >
@@ -1032,7 +1045,13 @@ function PremiumStoreHome() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-6 xl:grid-cols-8 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4">
+                <div
+                  className={
+                    uncategorizedCategories.length <= 4
+                      ? "grid grid-cols-4 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
+                      : "grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
+                  }
+                >
                   {uncategorizedCategories.map((c) => {
                     return (
                       <Link

@@ -72,6 +72,8 @@ const PRODUCT_NAME_HI_FIXES: Record<string, string> = {
   "fortune-soya-chunks": "फॉर्च्यून सोयाबीन चंक्स",
   "gala-kingkong-grass-floor-broom": "फूल झाड़ू",
   "india-gate-basmati-rice": "इंडिया गेट बासमती चावल",
+  "godrej-ezee-woollen-liquid-detergent-for-winterwear": "गोदरेज इज़ी विंटरवियर लिक्विड डिटर्जेंट",
+  "harpic-power-plus-toilet-cleaner": "हार्पिक पावर प्लस टॉयलेट क्लीनर",
 };
 
 function normalizeHindiProductTitle(rawHi: string, slug?: string): string {
@@ -84,6 +86,7 @@ function normalizeHindiProductTitle(rawHi: string, slug?: string): string {
   if (lower === "black phenyl") return "ब्लैक फिनाइल";
   if (lower === "dettol antiseptic liquid") return "डेटॉल एंटीसेप्टिक लिक्विड";
   if (lower === "steel scrubber ball") return "स्टील स्क्रबर बॉल";
+  if (lower.startsWith("godrej ezee")) return "गोदरेज इज़ी विंटरवियर लिक्विड डिटर्जेंट";
   if (lower.startsWith("india gate basmati")) return "इंडिया गेट बासमती चावल";
   if (lower.includes("हार्पिक disinfectant")) return "हार्पिक बाथरूम क्लीनर";
   if (lower.includes("विम lemon")) return "विम लेमन डिशवॉश बार";
@@ -212,6 +215,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       if (PRODUCT_NAMES_BY_NAME_HI[lower]) {
         return PRODUCT_NAMES_BY_NAME_HI[lower];
       }
+      if (lower.startsWith("godrej ezee")) {
+        return "गोदरेज इज़ी विंटरवियर लिक्विड डिटर्जेंट";
+      }
       // Clean fallback to English
       return name_en || name || "";
     }
@@ -302,7 +308,7 @@ export function useLanguage() {
     return {
       lang: "hi" as Language,
       language: "hi" as Language,
-      setLang: () => {},
+      setLang: () => { },
       t: translations.hi,
       getCategoryName: (nameOrCat: CategoryLike | string) =>
         typeof nameOrCat === "object" ? nameOrCat.name : nameOrCat,

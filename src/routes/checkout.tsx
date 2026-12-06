@@ -387,13 +387,13 @@ function CheckoutPage() {
         address:
           orderType === "delivery"
             ? {
-                house: house.trim(),
-                area: area.trim(),
-                landmark: landmark.trim(),
-                city: city.trim(),
-                pincode: pincode.trim(),
-                instructions: instructions.trim(),
-              }
+              house: house.trim(),
+              area: area.trim(),
+              landmark: landmark.trim(),
+              city: city.trim(),
+              pincode: pincode.trim(),
+              instructions: instructions.trim(),
+            }
             : { note: "Store Pickup at Ramnagar, Adda Bazar Road, Maharajganj" },
         subtotal,
         discount: couponDiscount,
@@ -1100,11 +1100,10 @@ function CheckoutPage() {
               >
                 <div
                   onClick={() => setOrderType("delivery")}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${
-                    orderType === "delivery"
-                      ? "border-[#145A45] bg-[#E6EFE8]/40 ring-1 ring-[#145A45]/30"
-                      : "border-[#E5E0D5] hover:bg-[#FAF8F2]"
-                  }`}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${orderType === "delivery"
+                    ? "border-[#145A45] bg-[#E6EFE8]/40 ring-1 ring-[#145A45]/30"
+                    : "border-[#E5E0D5] hover:bg-[#FAF8F2]"
+                    }`}
                 >
                   <RadioGroupItem value="delivery" id="type-delivery" className="mt-1 text-[#145A45]" />
                   <div>
@@ -1125,11 +1124,10 @@ function CheckoutPage() {
 
                 <div
                   onClick={() => setOrderType("pickup")}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${
-                    orderType === "pickup"
-                      ? "border-[#145A45] bg-[#E6EFE8]/40 ring-1 ring-[#145A45]/30"
-                      : "border-[#E5E0D5] hover:bg-[#FAF8F2]"
-                  }`}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${orderType === "pickup"
+                    ? "border-[#145A45] bg-[#E6EFE8]/40 ring-1 ring-[#145A45]/30"
+                    : "border-[#E5E0D5] hover:bg-[#FAF8F2]"
+                    }`}
                 >
                   <RadioGroupItem value="pickup" id="type-pickup" className="mt-1 text-[#145A45]" />
                   <div>
@@ -1173,11 +1171,10 @@ function CheckoutPage() {
                           setLandmark("");
                           setPincode("273303");
                         }}
-                        className={`text-xs font-bold transition-all ${
-                          isCustomAddress
-                            ? "text-[#145A45] underline"
-                            : "text-[#D97706] hover:text-[#B45309] hover:underline"
-                        }`}
+                        className={`text-xs font-bold transition-all ${isCustomAddress
+                          ? "text-[#145A45] underline"
+                          : "text-[#D97706] hover:text-[#B45309] hover:underline"
+                          }`}
                       >
                         + {lang === "hi" ? "नया पता दर्ज करें" : "Enter New Address"}
                       </button>
@@ -1201,20 +1198,18 @@ function CheckoutPage() {
                               if (addr.name) setName(addr.name);
                               if (addr.phone) setPhone(addr.phone.replace(/\D/g, "").slice(-10));
                             }}
-                            className={`group relative cursor-pointer rounded-xl border p-3.5 transition-all ${
-                              isSelected
-                                ? "border-[#145A45] bg-[#E6EFE8]/50 ring-2 ring-[#145A45] shadow-xs"
-                                : "border-[#E5E0D5] bg-white hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
-                            }`}
+                            className={`group relative cursor-pointer rounded-xl border p-3.5 transition-all ${isSelected
+                              ? "border-[#145A45] bg-[#E6EFE8]/50 ring-2 ring-[#145A45] shadow-xs"
+                              : "border-[#E5E0D5] bg-white hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
+                              }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-1.5">
                                 <span
-                                  className={`grid size-5 place-items-center rounded-full ${
-                                    isSelected
-                                      ? "bg-[#145A45] text-white"
-                                      : "bg-[#145A45]/10 text-[#145A45]"
-                                  }`}
+                                  className={`grid size-5 place-items-center rounded-full ${isSelected
+                                    ? "bg-[#145A45] text-white"
+                                    : "bg-[#145A45]/10 text-[#145A45]"
+                                    }`}
                                 >
                                   <MapPin className="size-3" />
                                 </span>
@@ -1228,11 +1223,10 @@ function CheckoutPage() {
                                 )}
                               </div>
                               <div
-                                className={`grid size-4 place-items-center rounded-full border transition-all ${
-                                  isSelected
-                                    ? "border-[#145A45] bg-[#145A45] text-white"
-                                    : "border-[#D1C9BC] bg-white group-hover:border-[#145A45]"
-                                }`}
+                                className={`grid size-4 place-items-center rounded-full border transition-all ${isSelected
+                                  ? "border-[#145A45] bg-[#145A45] text-white"
+                                  : "border-[#D1C9BC] bg-white group-hover:border-[#145A45]"
+                                  }`}
                               >
                                 {isSelected && <CheckCircle2 className="size-3.5" />}
                               </div>
@@ -1291,21 +1285,18 @@ function CheckoutPage() {
                           setLandmark("");
                           setPincode("273303");
                         }}
-                        className={`flex min-h-[110px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-4 text-center transition-all ${
-                          isCustomAddress
-                            ? "border-[#145A45] bg-[#E6EFE8]/40 ring-2 ring-[#145A45]"
-                            : "border-[#D1C9BC] bg-[#FAF8F2]/60 hover:bg-[#FAF8F2] hover:border-[#145A45]"
-                        }`}
+                        className={`flex min-h-[110px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-4 text-center transition-all ${isCustomAddress
+                          ? "border-[#145A45] bg-[#E6EFE8]/40 ring-2 ring-[#145A45]"
+                          : "border-[#D1C9BC] bg-[#FAF8F2]/60 hover:bg-[#FAF8F2] hover:border-[#145A45]"
+                          }`}
                       >
                         <Plus
-                          className={`size-5 ${
-                            isCustomAddress ? "text-[#145A45]" : "text-[#3D4C44]"
-                          }`}
+                          className={`size-5 ${isCustomAddress ? "text-[#145A45]" : "text-[#3D4C44]"
+                            }`}
                         />
                         <span
-                          className={`mt-1 text-xs font-bold ${
-                            isCustomAddress ? "text-[#145A45]" : "text-[#16201A]"
-                          }`}
+                          className={`mt-1 text-xs font-bold ${isCustomAddress ? "text-[#145A45]" : "text-[#16201A]"
+                            }`}
                         >
                           {lang === "hi" ? "+ नया पता जोड़ें" : "+ Add New Address"}
                         </span>
@@ -1446,8 +1437,8 @@ function CheckoutPage() {
                 📍 <strong>{lang === "hi" ? "पिकअप स्थान:" : "Pickup Location:"}</strong> {t.storeName}, {lang === "hi" ? t.storeAddressShort.replace(/\.+$/, "") : (settings?.address ?? "Ramnagar, Adda Bazar Road, Maharajganj, Uttar Pradesh")}.
                 <br />
                 {lang === "hi"
-                  ? "आपका ऑर्डर 30-45 मिनट में पैक करके तैयार रखा जाएगा।"
-                  : "Your items will be packed and kept ready for you within 30-45 minutes."}
+                  ? "आपका ऑर्डर 15–30 मिनट में पैक करके तैयार रखा जाएगा।"
+                  : "Your items will be packed and kept ready for you within 15–30 minutes."}
               </div>
             )}
           </div>
@@ -1477,25 +1468,19 @@ function CheckoutPage() {
               {isUpiAllowed && (
                 <div
                   onClick={() => setPaymentMethod("upi")}
-                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${
-                    paymentMethod === "upi"
-                      ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
-                      : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
-                  }`}
+                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${paymentMethod === "upi"
+                    ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
+                    : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
+                    }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <RadioGroupItem value="upi" id="pay-upi" className="text-[#145A45]" />
-                      <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
-                        <Smartphone className="size-4 text-[#145A45]" />
-                      </span>
-                      <Label htmlFor="pay-upi" className="font-bold cursor-pointer text-sm text-[#16201A]">
-                        {t.upiOptionTitle}
-                      </Label>
-                    </div>
-                    {paymentMethod === "upi" && (
-                      <CheckCircle2 className="size-4 text-[#145A45]" />
-                    )}
+                  <div className="flex items-center gap-2.5">
+                    <RadioGroupItem value="upi" id="pay-upi" className="text-[#145A45]" />
+                    <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
+                      <Smartphone className="size-4 text-[#145A45]" />
+                    </span>
+                    <Label htmlFor="pay-upi" className="font-bold cursor-pointer text-sm text-[#16201A]">
+                      {t.upiOptionTitle}
+                    </Label>
                   </div>
                   <p className="mt-1.5 text-[11px] text-[#3D4C44] leading-relaxed pl-9">
                     {t.upiOptionSub}
@@ -1512,25 +1497,19 @@ function CheckoutPage() {
               {isCardAllowed && (
                 <div
                   onClick={() => setPaymentMethod("card")}
-                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${
-                    paymentMethod === "card"
-                      ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
-                      : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
-                  }`}
+                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${paymentMethod === "card"
+                    ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
+                    : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
+                    }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <RadioGroupItem value="card" id="pay-card" className="text-[#145A45]" />
-                      <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
-                        <CreditCard className="size-4 text-[#145A45]" />
-                      </span>
-                      <Label htmlFor="pay-card" className="font-bold cursor-pointer text-sm text-[#16201A]">
-                        {t.cardOptionTitle}
-                      </Label>
-                    </div>
-                    {paymentMethod === "card" && (
-                      <CheckCircle2 className="size-4 text-[#145A45]" />
-                    )}
+                  <div className="flex items-center gap-2.5">
+                    <RadioGroupItem value="card" id="pay-card" className="text-[#145A45]" />
+                    <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
+                      <CreditCard className="size-4 text-[#145A45]" />
+                    </span>
+                    <Label htmlFor="pay-card" className="font-bold cursor-pointer text-sm text-[#16201A]">
+                      {t.cardOptionTitle}
+                    </Label>
                   </div>
                   <p className="mt-1.5 text-[11px] text-[#3D4C44] leading-relaxed pl-9">
                     {t.cardOptionSub}
@@ -1547,25 +1526,19 @@ function CheckoutPage() {
               {isQrAllowed && (
                 <div
                   onClick={() => setPaymentMethod("qr")}
-                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${
-                    paymentMethod === "qr"
-                      ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
-                      : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
-                  }`}
+                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${paymentMethod === "qr"
+                    ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
+                    : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
+                    }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <RadioGroupItem value="qr" id="pay-qr" className="text-[#145A45]" />
-                      <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
-                        <QrCode className="size-4 text-[#145A45]" />
-                      </span>
-                      <Label htmlFor="pay-qr" className="font-bold cursor-pointer text-sm text-[#16201A]">
-                        {t.qrOptionTitle}
-                      </Label>
-                    </div>
-                    {paymentMethod === "qr" && (
-                      <CheckCircle2 className="size-4 text-[#145A45]" />
-                    )}
+                  <div className="flex items-center gap-2.5">
+                    <RadioGroupItem value="qr" id="pay-qr" className="text-[#145A45]" />
+                    <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
+                      <QrCode className="size-4 text-[#145A45]" />
+                    </span>
+                    <Label htmlFor="pay-qr" className="font-bold cursor-pointer text-sm text-[#16201A]">
+                      {t.qrOptionTitle}
+                    </Label>
                   </div>
                   <p className="mt-1.5 text-[11px] text-[#3D4C44] leading-relaxed pl-9">
                     {t.qrOptionSub}
@@ -1580,25 +1553,19 @@ function CheckoutPage() {
               {isCodAllowed && (
                 <div
                   onClick={() => setPaymentMethod("cod")}
-                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${
-                    paymentMethod === "cod"
-                      ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
-                      : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
-                  }`}
+                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${paymentMethod === "cod"
+                    ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
+                    : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
+                    }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <RadioGroupItem value="cod" id="pay-cod" className="text-[#145A45]" />
-                      <span className="grid size-8 place-items-center rounded-lg bg-[#15803D]/10 border border-[#15803D]/15">
-                        <Banknote className="size-4 text-[#15803D]" />
-                      </span>
-                      <Label htmlFor="pay-cod" className="font-bold cursor-pointer text-sm text-[#16201A]">
-                        {t.cashOnDeliveryTitle}
-                      </Label>
-                    </div>
-                    {paymentMethod === "cod" && (
-                      <CheckCircle2 className="size-4 text-[#145A45]" />
-                    )}
+                  <div className="flex items-center gap-2.5">
+                    <RadioGroupItem value="cod" id="pay-cod" className="text-[#145A45]" />
+                    <span className="grid size-8 place-items-center rounded-lg bg-[#15803D]/10 border border-[#15803D]/15">
+                      <Banknote className="size-4 text-[#15803D]" />
+                    </span>
+                    <Label htmlFor="pay-cod" className="font-bold cursor-pointer text-sm text-[#16201A]">
+                      {t.cashOnDeliveryTitle}
+                    </Label>
                   </div>
                   <p className="mt-1.5 text-[11px] text-[#3D4C44] leading-relaxed pl-9">
                     {t.cashOnDeliveryDesc}
@@ -1610,25 +1577,19 @@ function CheckoutPage() {
               {isPayAtStoreAllowed ? (
                 <div
                   onClick={() => setPaymentMethod("pay_at_store")}
-                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${
-                    paymentMethod === "pay_at_store"
-                      ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
-                      : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
-                  }`}
+                  className={`relative flex cursor-pointer flex-col rounded-xl border p-4 transition-all ${paymentMethod === "pay_at_store"
+                    ? "border-[#145A45] bg-[#E6EFE8]/70 shadow-[0_2px_8px_rgba(20,90,69,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#145A45]"
+                    : "border-[#E4DFD5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02),inset_0_1px_0_rgba(255,255,255,1)] hover:border-[#145A45]/40 hover:bg-[#FAF8F2]"
+                    }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <RadioGroupItem value="pay_at_store" id="pay-store" className="text-[#145A45]" />
-                      <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
-                        <Store className="size-4 text-[#145A45]" />
-                      </span>
-                      <Label htmlFor="pay-store" className="font-bold cursor-pointer text-sm text-[#16201A]">
-                        {t.payAtStoreTitle}
-                      </Label>
-                    </div>
-                    {paymentMethod === "pay_at_store" && (
-                      <CheckCircle2 className="size-4 text-[#145A45]" />
-                    )}
+                  <div className="flex items-center gap-2.5">
+                    <RadioGroupItem value="pay_at_store" id="pay-store" className="text-[#145A45]" />
+                    <span className="grid size-8 place-items-center rounded-lg bg-[#145A45]/10 border border-[#145A45]/15">
+                      <Store className="size-4 text-[#145A45]" />
+                    </span>
+                    <Label htmlFor="pay-store" className="font-bold cursor-pointer text-sm text-[#16201A]">
+                      {t.payAtStoreTitle}
+                    </Label>
                   </div>
                   <p className="mt-1.5 text-[11px] text-[#3D4C44] leading-relaxed pl-9">
                     {t.payAtStoreDesc}
@@ -1649,8 +1610,8 @@ function CheckoutPage() {
               {hydrated ? items.length : "—"} {lang === "hi" ? "सामान आपके ऑर्डर में" : "items in your order"}
             </p>
 
-            {/* Items mini list */}
-            <div className="mt-4 max-h-56 space-y-2.5 overflow-y-auto pr-1 border-b border-[rgba(20,90,69,0.12)] pb-4">
+            {/* Items mini list (roomy enough for typical 5-6 items without cramped scrollbar) */}
+            <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto pr-1 border-b border-[rgba(20,90,69,0.12)] pb-4">
               {items.map((i) => (
                 <div key={i.variantId} className="flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0 flex-1">

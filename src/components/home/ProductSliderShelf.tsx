@@ -200,7 +200,7 @@ export function ProductSliderShelf({
               emblaApi?.scrollPrev();
               handleUserInteraction();
             }}
-            className="hidden md:flex absolute -left-3.5 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/95 hover:bg-[#145A45] border border-[#E0DACF] hover:border-[#145A45] text-[#16201A] hover:text-white shadow-md hover:shadow-lg items-center justify-center transition-all z-20 cursor-pointer opacity-0 group-hover/reel:opacity-100 active:scale-95 duration-200"
+            className="hidden md:flex absolute -left-3.5 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/95 hover:bg-[#145A45] border border-[#E0DACF] hover:border-[#145A45] text-[#16201A] hover:text-white shadow-md hover:shadow-lg items-center justify-center transition-all z-20 cursor-pointer opacity-0 group-hover/reel:opacity-100 group-focus-within/reel:opacity-100 [@media(hover:none)]:opacity-95 active:scale-95 duration-200"
             aria-label={lang === "hi" ? "पिछला उत्पाद" : "Previous Slide"}
           >
             <ChevronLeft className="size-4" />
@@ -215,7 +215,7 @@ export function ProductSliderShelf({
               emblaApi?.scrollNext();
               handleUserInteraction();
             }}
-            className="hidden md:flex absolute -right-3.5 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/95 hover:bg-[#145A45] border border-[#E0DACF] hover:border-[#145A45] text-[#16201A] hover:text-white shadow-md hover:shadow-lg items-center justify-center transition-all z-20 cursor-pointer opacity-0 group-hover/reel:opacity-100 active:scale-95 duration-200"
+            className="hidden md:flex absolute -right-3.5 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/95 hover:bg-[#145A45] border border-[#E0DACF] hover:border-[#145A45] text-[#16201A] hover:text-white shadow-md hover:shadow-lg items-center justify-center transition-all z-20 cursor-pointer opacity-0 group-hover/reel:opacity-100 group-focus-within/reel:opacity-100 [@media(hover:none)]:opacity-95 active:scale-95 duration-200"
             aria-label={lang === "hi" ? "अगला उत्पाद" : "Next Slide"}
           >
             <ChevronRight className="size-4" />

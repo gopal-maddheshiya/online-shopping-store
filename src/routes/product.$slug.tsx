@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Minus,
   Plus,
@@ -39,8 +39,8 @@ import { getProductSchema, getBreadcrumbSchema, LOCAL_GEO_META, PUBLIC_ROBOTS_ME
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params, context }) => {
     const product = await context.queryClient.ensureQueryData(productQuery(params.slug));
-    void context.queryClient.ensureQueryData(productsQuery()).catch(() => {});
-    void context.queryClient.ensureQueryData(settingsQuery).catch(() => {});
+    void context.queryClient.ensureQueryData(productsQuery()).catch(() => { });
+    void context.queryClient.ensureQueryData(settingsQuery).catch(() => { });
     return { product };
   },
   head: ({ loaderData, params }) => {
@@ -49,7 +49,7 @@ export const Route = createFileRoute("/product/$slug")({
       ? `${p.name_hi ? `${p.name_hi} (${p.name})` : p.name} — अरुण गोपाल ट्रेडर्स (Arun Gopal Traders)`
       : `${params.slug.replace(/-/g, " ")} — अरुण गोपाल ट्रेडर्स`;
     const desc = p?.description || "Product details, pack sizes, live price and stock at Arun Gopal Traders, Maharajganj.";
-    
+
     // Resolve absolute image URL for WhatsApp / Facebook / Twitter rich preview crawlers
     // NOTE: WhatsApp and Facebook crawlers REJECT .svg images. They strictly require .jpg / .png.
     const resolvedImg = p ? getOpenGraphProductImage(p) : "/agt-og-image.jpg";
@@ -82,9 +82,9 @@ export const Route = createFileRoute("/product/$slug")({
         { property: "og:image:height", content: "800" },
         ...(priceAmount
           ? [
-              { property: "product:price:amount", content: priceAmount },
-              { property: "product:price:currency", content: "INR" },
-            ]
+            { property: "product:price:amount", content: priceAmount },
+            { property: "product:price:currency", content: "INR" },
+          ]
           : []),
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:url", content: pageUrl },
@@ -94,27 +94,27 @@ export const Route = createFileRoute("/product/$slug")({
       ],
       scripts: p
         ? [
-            {
-              type: "application/ld+json",
-              children: JSON.stringify({
-                "@context": "https://schema.org",
-                "@graph": [
-                  getProductSchema({
-                    product: p,
-                    pageUrl,
-                    imageUrl: absoluteImg,
-                    variants: p.product_variants || [],
-                    categoryName: p.category_id || undefined,
-                  }),
-                  getBreadcrumbSchema([
-                    { name: "Home", url: "/" },
-                    { name: "Shop", url: "/shop" },
-                    { name: p.name, url: `/product/${params.slug}` },
-                  ]),
-                ],
-              }),
-            },
-          ]
+          {
+            type: "application/ld+json",
+            children: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                getProductSchema({
+                  product: p,
+                  pageUrl,
+                  imageUrl: absoluteImg,
+                  variants: p.product_variants || [],
+                  categoryName: p.category_id || undefined,
+                }),
+                getBreadcrumbSchema([
+                  { name: "Home", url: "/" },
+                  { name: "Shop", url: "/shop" },
+                  { name: p.name, url: `/product/${params.slug}` },
+                ]),
+              ],
+            }),
+          },
+        ]
         : [],
     };
   },
@@ -160,6 +160,24 @@ function ProductPage() {
   const storeWhatsApp = (settings?.whatsapp ?? "916388354988").replace(/\D/g, "") || "916388354988";
   const { lang, t, getProductName, getProductDescription, getVariantLabel } = useLanguage();
   const [variantId, setVariantId] = useState<string | null>(null);
+  const inlineCtaRef = useRef<HTMLDivElement | null>(null);
+  const [isInlineCtaVisible, setIsInlineCtaVisible] = useState(true);
+
+  useEffect(() => {
+    const el = inlineCtaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setIsInlineCtaVisible(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsInlineCtaVisible(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [slug, product?.id]);
 
   if (isLoading) {
     return (
@@ -439,15 +457,15 @@ function ProductPage() {
                     type="button"
                     onClick={() => setVariantId(v.id)}
                     disabled={v.stock <= 0}
-                    className={`relative flex flex-col items-start px-3.5 pt-3 pb-2.5 rounded-xl border text-left transition-all cursor-pointer min-w-[105px] sm:min-w-[120px] ${
+                    className={`relative flex flex-col items-start px-3.5 pt-3.5 pb-2.5 rounded-xl border text-left transition-all cursor-pointer min-w-[105px] sm:min-w-[120px] ${
                       isSelected
                         ? "border-emerald-600 bg-emerald-50/20 shadow-2xs ring-1 ring-emerald-600/30"
                         : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/60"
                     } ${v.stock <= 0 ? "opacity-40 cursor-not-allowed" : ""}`}
                   >
-                    {/* Perched Discount Pill at Top Border */}
+                    {/* Perched Discount Pill cleanly centered at top border */}
                     {vOff > 0 && (
-                      <span className="absolute -top-2 left-2.5 inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-gradient-to-r from-[#0C382A] via-[#145A45] to-[#0A3326] text-white border border-emerald-400/40 shadow-2xs leading-tight">
+                      <span className="absolute -top-2.5 left-2.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black bg-gradient-to-r from-[#0C382A] via-[#145A45] to-[#0A3326] text-white border border-emerald-400/40 shadow-xs leading-none">
                         <span>{vOff}%</span>
                         <span className="text-amber-300">{lang === "hi" ? "छूट" : "OFF"}</span>
                       </span>
@@ -479,7 +497,7 @@ function ProductPage() {
               {variant ? getVariantLabel(variant) : ""}
             </span>
 
-            <div className="flex items-center justify-between gap-4 py-3 border-y border-gray-100">
+            <div ref={inlineCtaRef} className="flex items-center justify-between gap-4 py-3 border-y border-gray-100">
               <div>
                 <div className="flex items-baseline flex-wrap gap-2">
                   <span className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight font-sans price-flipkart">
@@ -740,8 +758,9 @@ function ProductPage() {
         </section>
       )}
 
-      {/* 4. STICKY MOBILE BOTTOM BUY BAR (Blinkit Style — aligned above MobileNav with integrated Cart pill) */}
-      <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] inset-x-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] lg:hidden">
+      {/* 4. STICKY MOBILE BOTTOM BUY BAR (Hides smoothly while inline CTA is in view) */}
+      {!isInlineCtaVisible && (
+        <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] inset-x-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] lg:hidden animate-in fade-in slide-in-from-bottom-2 duration-150">
         <div className="flex items-center justify-between gap-2 max-w-lg mx-auto">
           <div className="min-w-0">
             <span className="text-[11px] font-semibold text-gray-500 truncate block">
@@ -809,7 +828,8 @@ function ProductPage() {
             )}
           </div>
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

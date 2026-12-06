@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, useMemo, useEffect, type ReactNode } from "react";
+import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
 import {
   Minus,
   Plus,
@@ -327,6 +327,7 @@ function CartPage() {
   const {
     items,
     savedItems,
+    count: totalUnits,
     subtotal,
     savings,
     setQty,
@@ -341,6 +342,24 @@ function CartPage() {
   const { data: allProducts } = useQuery(productsQuery());
   const { lang, t, getProductName, getVariantLabel } = useLanguage();
   const navigate = useNavigate();
+  const summaryCtaRef = useRef<HTMLDivElement | null>(null);
+  const [isSummaryCtaVisible, setIsSummaryCtaVisible] = useState(false);
+
+  useEffect(() => {
+    const el = summaryCtaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setIsSummaryCtaVisible(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsSummaryCtaVisible(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [items.length, hydrated]);
 
   useEffect(() => {
     if (hydrated && allProducts && allProducts.length > 0) {
@@ -472,8 +491,8 @@ function CartPage() {
             <h1 className="font-sans text-lg sm:text-xl md:text-2xl font-bold text-[#16201A]">
               {t.yourCart}
             </h1>
-            <span className="inline-flex items-center rounded-full bg-[#EBF3ED] px-2 py-0.5 text-[11px] font-bold text-[#145A45] border border-[#145A45]/20">
-              {items.length} {t.itemsCountLabel}
+            <span className="inline-flex items-center rounded-full bg-[#EBF3ED] px-2.5 py-0.5 text-[11px] font-bold text-[#145A45] border border-[#145A45]/20">
+              {totalUnits} {lang === "hi" ? `सामान (${items.length} प्रकार)` : items.length === 1 ? "item" : `items (${items.length} SKUs)`}
             </span>
           </div>
         </div>
@@ -611,8 +630,15 @@ function CartPage() {
                         </button>
                       </div>
 
-                      {/* Actions (Delete & Save for later) */}
-                      <div className="flex flex-row-reverse sm:flex-col items-center sm:items-end gap-1.5 sm:gap-1">
+                      {/* Actions (Aligned horizontally alongside stepper) */}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => saveForLater(i.variantId)}
+                          className="min-h-[28px] px-2 rounded-lg text-[10.5px] font-semibold text-[#3D4C44] hover:text-[#145A45] hover:bg-[#F3F8F5] transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          {t.saveForLaterBtn}
+                        </button>
                         <button
                           type="button"
                           aria-label={t.removeBtn}
@@ -621,13 +647,6 @@ function CartPage() {
                           title={t.removeBtn}
                         >
                           <Trash2 className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => saveForLater(i.variantId)}
-                          className="min-h-[28px] px-1 text-[10px] font-medium text-[#3D4C44] hover:text-[#145A45] hover:underline cursor-pointer whitespace-nowrap"
-                        >
-                          {t.saveForLaterBtn}
                         </button>
                       </div>
                     </div>
@@ -703,7 +722,7 @@ function CartPage() {
                 {t.orderSummaryTitle}
               </h2>
               <span className="text-[11px] font-semibold text-[#3D4C44] bg-[#FAF8F5] px-2 py-0.5 rounded-full border border-[#E5E7EB]">
-                {items.length} {lang === "hi" ? "सामान" : "items"}
+                {totalUnits} {lang === "hi" ? "सामान" : totalUnits === 1 ? "item" : "items"}
               </span>
             </div>
 
@@ -720,8 +739,8 @@ function CartPage() {
               </div>
               {savings > 0 && (
                 <div className="flex justify-between text-[#15803D] font-semibold">
-                  <span>{t.savings}</span>
-                  <span>- {inr(savings)}</span>
+                  <span>{lang === "hi" ? "MRP पर बचत (छूट शामिल)" : "MRP Savings (Applied)"}</span>
+                  <span>{inr(savings)}</span>
                 </div>
               )}
             </div>
@@ -750,26 +769,28 @@ function CartPage() {
               </div>
             )}
 
-            {hasOutOfStockItem ? (
-              <div className="rounded-lg bg-red-50 border border-red-200 p-2 text-[11px] text-red-700 font-semibold flex items-start gap-1.5">
-                <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
-                <span>
-                  {lang === "hi"
-                    ? "आगे बढ़ने से पहले कृपया आउट-ऑफ़-स्टॉक सामान हटाएं।"
-                    : "Please remove out-of-stock items before checkout."}
-                </span>
-              </div>
-            ) : (
-              <Button
-                asChild
-                className="w-full h-9.5 rounded-xl bg-gradient-to-r from-[#145A45] via-[#104E3C] to-[#0A3628] hover:from-[#0F4A38] hover:to-[#07271D] text-xs font-bold text-white shadow-[0_3px_10px_rgba(20,90,69,0.25)] active:scale-[0.99] transition-all cursor-pointer"
-              >
-                <Link to="/checkout" className="flex items-center justify-center gap-1.5">
-                  <span>{t.proceedToCheckout}</span>
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            )}
+            <div ref={summaryCtaRef}>
+              {hasOutOfStockItem ? (
+                <div className="rounded-lg bg-red-50 border border-red-200 p-2 text-[11px] text-red-700 font-semibold flex items-start gap-1.5">
+                  <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
+                  <span>
+                    {lang === "hi"
+                      ? "आगे बढ़ने से पहले कृपया आउट-ऑफ़-स्टॉक सामान हटाएं।"
+                      : "Please remove out-of-stock items before checkout."}
+                  </span>
+                </div>
+              ) : (
+                <Button
+                  asChild
+                  className="w-full h-9.5 rounded-xl bg-gradient-to-r from-[#145A45] via-[#104E3C] to-[#0A3628] hover:from-[#0F4A38] hover:to-[#07271D] text-xs font-bold text-white shadow-[0_3px_10px_rgba(20,90,69,0.25)] active:scale-[0.99] transition-all cursor-pointer"
+                >
+                  <Link to="/checkout" className="flex items-center justify-center gap-1.5">
+                    <span>{t.proceedToCheckout}</span>
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Local Trust Card */}
@@ -785,8 +806,8 @@ function CartPage() {
         </div>
       </div>
 
-      {/* Mobile Sticky Bottom Checkout Bar */}
-      {items.length > 0 && (
+      {/* Mobile Sticky Bottom Checkout Bar (Hides smoothly while summary CTA is visible on screen) */}
+      {items.length > 0 && !isSummaryCtaVisible && (
         <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-[rgba(20,90,69,0.12)] bg-white/95 backdrop-blur-md p-2.5 sm:p-3 lg:hidden shadow-[0_-4px_16px_rgba(20,90,69,0.08)]">
           <div className="container-page flex items-center justify-between gap-3">
             <div>

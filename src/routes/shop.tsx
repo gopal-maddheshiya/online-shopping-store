@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { useLenis } from "@/components/providers/SmoothScrollProvider";
-import { isImageLoaded, markImageLoaded } from "@/lib/image-cache";
+import { markImageLoaded } from "@/lib/image-cache";
 import { SlidersHorizontal, X, ArrowUpDown, Search, Filter, Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -198,6 +198,28 @@ function Shop() {
   const [isAiSearching, setIsAiSearching] = useState(false);
   const [semanticProductIds, setSemanticProductIds] = useState<string[] | null>(null);
   const [semanticReason, setSemanticReason] = useState<string | null>(null);
+  const categoryRailRef = useRef<HTMLElement | null>(null);
+
+  // Smoothly center the active category inside the left rail (scrolling only the rail, never the window)
+  useEffect(() => {
+    const rail = categoryRailRef.current;
+    if (!rail || !search.category) return;
+    const scrollRail = () => {
+      const activeBtn = rail.querySelector<HTMLElement>("[data-active-cat='true']");
+      if (!activeBtn) return;
+      const targetTop = Math.max(
+        0,
+        activeBtn.offsetTop - rail.clientHeight / 2 + activeBtn.offsetHeight / 2,
+      );
+      rail.scrollTo({ top: targetTop, behavior: "smooth" });
+    };
+    const raf = requestAnimationFrame(scrollRail);
+    const timer = setTimeout(scrollRail, 120);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [search.category, categories]);
 
   // Progressive Batching for Ultra-Fast Initial Render (16 items first, auto-expand on scroll)
   const [displayLimit, setDisplayLimit] = useState(16);
@@ -466,6 +488,42 @@ function Shop() {
 
   const priceAndStockFilters = (
     <div className="space-y-4">
+      {/* Quick Price Presets */}
+      <div>
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#3D4C44]">
+          {lang === "hi" ? "झटपट कीमत फ़िल्टर" : "Quick Budget"}
+        </h3>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { label: lang === "hi" ? "₹50 तक" : "Under ₹50", min: undefined, max: 50 },
+            { label: lang === "hi" ? "₹50 – ₹200" : "₹50 – ₹200", min: 50, max: 200 },
+            { label: lang === "hi" ? "₹200 – ₹500" : "₹200 – ₹500", min: 200, max: 500 },
+            { label: lang === "hi" ? "₹500+" : "Above ₹500", min: 500, max: undefined },
+          ].map((preset) => {
+            const isActive = search.min === preset.min && search.max === preset.max;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() =>
+                  update({
+                    min: isActive ? undefined : preset.min,
+                    max: isActive ? undefined : preset.max,
+                  })
+                }
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-[#145A45] text-white border-[#145A45] shadow-2xs"
+                    : "bg-white text-[#16201A] border-[#E4DFD5] hover:border-[#145A45]/40 hover:bg-[#F3F8F5]"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Price Range */}
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#3D4C44]">
@@ -549,8 +607,10 @@ function Shop() {
               </div>
               <p className="text-xs text-[#526058]">
                 {lang === "hi"
-                  ? `कुल ${results.length} सामान उपलब्ध हैं`
-                  : `Showing ${results.length} items`}
+                  ? results.length === 1
+                    ? "कुल 1 सामान उपलब्ध है"
+                    : `कुल ${results.length} सामान उपलब्ध हैं`
+                  : `Showing ${results.length} ${results.length === 1 ? "item" : "items"}`}
               </p>
             </div>
 
@@ -673,14 +733,16 @@ function Shop() {
 
         {/* Main Layout: Unified Blinkit Category Rail + Products Feed */}
         <div className="mt-2 sm:mt-3 flex flex-row items-start gap-2 sm:gap-3.5 lg:gap-5 w-full min-w-0">
-          {/* Category Left Rail (Unified Blinkit Rail on Mobile & Desktop, Premium White & Homepage Squircle) */}
+          {/* Category Left Rail (Auto-scrolls active category into view, roomier width on desktop) */}
           <aside
+            ref={categoryRailRef}
             data-lenis-prevent
-            className="w-[80px] sm:w-[92px] lg:w-[104px] shrink-0 bg-white -ml-2 sm:-ml-4 lg:ml-0 border-r border-[rgba(20,90,69,0.09)] py-2 sm:py-3 pb-20 sm:pb-8 px-1 sticky top-[108px] sm:top-[116px] self-start z-15 max-h-[calc(100dvh-10.5rem)] sm:max-h-[calc(100dvh-8rem)] overflow-y-auto category-nav-scrollbar space-y-1.5 sm:space-y-2 select-none"
+            className="w-[78px] sm:w-[96px] lg:w-[130px] xl:w-[144px] shrink-0 bg-white -ml-2 sm:-ml-4 lg:ml-0 border-r lg:border lg:rounded-2xl border-[rgba(20,90,69,0.09)] py-2 sm:py-3 pb-20 sm:pb-6 px-1 sm:px-1.5 sticky top-[108px] sm:top-[116px] self-start z-15 max-h-[calc(100dvh-10.5rem)] sm:max-h-[calc(100dvh-8.5rem)] overflow-y-auto category-nav-scrollbar space-y-1.5 sm:space-y-2 select-none"
           >
             {/* All Categories Button */}
             <button
               type="button"
+              data-active-cat={!search.category ? "true" : undefined}
               onClick={() => {
                 update({ category: undefined, subcategory: undefined });
                 if (lenis) {
@@ -695,11 +757,10 @@ function Shop() {
                 <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
               )}
               <div
-                className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${
-                  !search.category
-                    ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
-                    : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
-                }`}
+                className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${!search.category
+                  ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
+                  : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
+                  }`}
               >
                 <img
                   src="/agt-icon.png"
@@ -710,11 +771,10 @@ function Shop() {
                 />
               </div>
               <span
-                className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${
-                  !search.category
-                    ? "font-extrabold text-[#111827]"
-                    : "font-bold text-[#35433B] group-hover:text-[#111827]"
-                }`}
+                className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${!search.category
+                  ? "font-extrabold text-[#111827]"
+                  : "font-bold text-[#35433B] group-hover:text-[#111827]"
+                  }`}
               >
                 {t.allCategoriesLabel}
               </span>
@@ -733,6 +793,7 @@ function Shop() {
                       <button
                         key={c.id}
                         type="button"
+                        data-active-cat={isSelected ? "true" : undefined}
                         onClick={() => {
                           update({ category: c.slug, subcategory: undefined });
                           if (lenis) {
@@ -747,20 +808,18 @@ function Shop() {
                           <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
                         )}
                         <div
-                          className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${
-                            isSelected
-                              ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
-                              : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
-                          }`}
+                          className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${isSelected
+                            ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
+                            : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
+                            }`}
                         >
                           <RailCategoryThumbnail category={c} name={getCategoryName(c)} />
                         </div>
                         <span
-                          className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${
-                            isSelected
-                              ? "font-bold text-[#111827]"
-                              : "font-medium text-[#46544D] group-hover:text-[#111827]"
-                          }`}
+                          className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${isSelected
+                            ? "font-bold text-[#111827]"
+                            : "font-medium text-[#46544D] group-hover:text-[#111827]"
+                            }`}
                           title={getCategoryName(c)}
                         >
                           {getCategoryName(c)}
@@ -781,11 +840,10 @@ function Shop() {
                 <button
                   type="button"
                   onClick={() => update({ subcategory: undefined })}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-[10px] text-xs sm:text-[13px] font-bold transition-all cursor-pointer border ${
-                    !search.subcategory
-                      ? "bg-[#145A45] border-[#145A45] text-white shadow-xs"
-                      : "bg-[#EFF8F3] border-[#C5E7D2] text-[#1C3A2B] hover:bg-[#E2F4EA]"
-                  }`}
+                  className={`shrink-0 px-3.5 py-1.5 rounded-[10px] text-xs sm:text-[13px] font-bold transition-all cursor-pointer border ${!search.subcategory
+                    ? "bg-[#145A45] border-[#145A45] text-white shadow-xs"
+                    : "bg-[#EFF8F3] border-[#C5E7D2] text-[#1C3A2B] hover:bg-[#E2F4EA]"
+                    }`}
                 >
                   {lang === "hi" ? "सभी प्रकार" : "All Types"}
                 </button>
@@ -796,11 +854,10 @@ function Shop() {
                     onClick={() =>
                       update({ subcategory: search.subcategory === s.slug ? undefined : s.slug })
                     }
-                    className={`shrink-0 px-3.5 py-1.5 rounded-[10px] text-xs sm:text-[13px] font-bold transition-all cursor-pointer border ${
-                      search.subcategory === s.slug
-                        ? "bg-[#145A45] border-[#145A45] text-white shadow-xs"
-                        : "bg-[#EFF8F3] border-[#C5E7D2] text-[#1C3A2B] hover:bg-[#E2F4EA]"
-                    }`}
+                    className={`shrink-0 px-3.5 py-1.5 rounded-[10px] text-xs sm:text-[13px] font-bold transition-all cursor-pointer border ${search.subcategory === s.slug
+                      ? "bg-[#145A45] border-[#145A45] text-white shadow-xs"
+                      : "bg-[#EFF8F3] border-[#C5E7D2] text-[#1C3A2B] hover:bg-[#E2F4EA]"
+                      }`}
                   >
                     {getCategoryName(s)}
                   </button>
