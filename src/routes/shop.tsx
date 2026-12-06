@@ -174,6 +174,7 @@ function RailCategoryThumbnail({
       alt={name}
       width={56}
       height={56}
+      loading="eager"
       decoding="async"
       onLoad={() => {
         markImageLoaded(src);
@@ -199,6 +200,23 @@ function Shop() {
   const [semanticProductIds, setSemanticProductIds] = useState<string[] | null>(null);
   const [semanticReason, setSemanticReason] = useState<string | null>(null);
   const categoryRailRef = useRef<HTMLElement | null>(null);
+  const shopBarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = shopBarRef.current;
+    if (!el || typeof window === "undefined") return;
+    const syncBarHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty("--agt-shop-bar-h", `${h}px`);
+      }
+    };
+    syncBarHeight();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncBarHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Smoothly center the active category inside the left rail (scrolling only the rail, never the window)
   useEffect(() => {
@@ -578,10 +596,14 @@ function Shop() {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5]">
+    <div className="min-h-screen bg-[#FAF8F5] overflow-x-clip">
       <div className="container-page px-2 sm:px-4 lg:px-6 py-4 sm:py-7 pb-32 sm:pb-36">
-        {/* Top Header Row — Locked sticky below main header so it doesn't scroll off or collide */}
-        <div className="sticky top-15 sm:top-16 z-20 bg-white/95 backdrop-blur-md border-b border-[rgba(20,90,69,0.12)] py-2.5 sm:py-3 -mx-2 sm:-mx-4 lg:-mx-6 px-2 sm:px-4 lg:px-6 shadow-[0_2px_8px_-2px_rgba(20,90,69,0.04)] transition-all">
+        {/* Top Header Row — Locked cleanly below measured sticky header (`z-30` always above cards) */}
+        <div
+          ref={shopBarRef}
+          style={{ top: "var(--agt-header-h, 126px)" }}
+          className="sticky z-30 bg-white/95 backdrop-blur-md border-b border-[rgba(20,90,69,0.12)] py-2 sm:py-2.5 -mx-2 sm:-mx-4 lg:-mx-6 px-2 sm:px-4 lg:px-6 shadow-[0_2px_8px_-2px_rgba(20,90,69,0.05)] transition-all"
+        >
           {/* Tier 1: Title & Desktop Filter/Sort */}
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -671,17 +693,17 @@ function Shop() {
             </div>
           </div>
 
-          {/* Tier 2: Dedicated Mobile Controls Strip (< sm) with 50/50 Grid */}
-          <div className="mt-2.5 flex items-center gap-2 sm:hidden pt-2 border-t border-[rgba(20,90,69,0.08)]">
+          {/* Tier 2: Dedicated Mobile Controls Strip (< sm) with strict min-w-0 fit */}
+          <div className="mt-2 flex items-center gap-2 sm:hidden pt-2 border-t border-[rgba(20,90,69,0.08)]">
             <Sheet>
               <SheetTrigger asChild>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] text-[#0F4A38] bg-white text-xs font-bold shadow-2xs gap-1.5 justify-center cursor-pointer active:scale-98"
+                  className="flex-1 min-w-0 h-8.5 rounded-xl border-[#E4DFD5] text-[#0F4A38] bg-white text-xs font-bold shadow-2xs gap-1.5 justify-center cursor-pointer active:scale-98"
                 >
-                  <Filter className="size-3.5 text-[#145A45]" />
-                  <span>{t.filterBtn}</span>
+                  <Filter className="size-3.5 text-[#145A45] shrink-0" />
+                  <span className="truncate">{t.filterBtn}</span>
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-5 bg-[#FAF8F2]">
@@ -712,7 +734,7 @@ function Shop() {
                   value={sortVal}
                   onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
                 >
-                  <SelectTrigger className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] bg-white text-xs font-bold text-[#16201A] shadow-2xs gap-1 justify-between px-3">
+                  <SelectTrigger className="flex-1 min-w-0 h-8.5 rounded-xl border-[#E4DFD5] bg-white text-xs font-bold text-[#16201A] shadow-2xs gap-1 justify-between px-2.5">
                     <div className="flex items-center gap-1.5 min-w-0 truncate">
                       <ArrowUpDown className="size-3.5 text-[#145A45] shrink-0" />
                       <SelectValue placeholder="Sort by">{sortLabel}</SelectValue>
@@ -733,11 +755,15 @@ function Shop() {
 
         {/* Main Layout: Unified Blinkit Category Rail + Products Feed */}
         <div className="mt-2 sm:mt-3 flex flex-row items-start gap-2 sm:gap-3.5 lg:gap-5 w-full min-w-0">
-          {/* Category Left Rail (Auto-scrolls active category into view, roomier width on desktop) */}
+          {/* Category Left Rail (Dynamic sticky offset below header + shop bar; desktop group labels + counts) */}
           <aside
             ref={categoryRailRef}
             data-lenis-prevent
-            className="w-[78px] sm:w-[96px] lg:w-[130px] xl:w-[144px] shrink-0 bg-white -ml-2 sm:-ml-4 lg:ml-0 border-r lg:border lg:rounded-2xl border-[rgba(20,90,69,0.09)] py-2 sm:py-3 pb-20 sm:pb-6 px-1 sm:px-1.5 sticky top-[108px] sm:top-[116px] self-start z-15 max-h-[calc(100dvh-10.5rem)] sm:max-h-[calc(100dvh-8.5rem)] overflow-y-auto category-nav-scrollbar space-y-1.5 sm:space-y-2 select-none"
+            style={{
+              top: "calc(var(--agt-header-h, 126px) + var(--agt-shop-bar-h, 72px) + 8px)",
+              maxHeight: "calc(100dvh - var(--agt-header-h, 126px) - var(--agt-shop-bar-h, 72px) - 24px)",
+            }}
+            className="w-[72px] sm:w-[98px] lg:w-[136px] xl:w-[152px] shrink-0 bg-white -ml-2 sm:-ml-4 lg:ml-0 border-r lg:border lg:rounded-2xl border-[rgba(20,90,69,0.10)] py-2 sm:py-3 pb-24 sm:pb-10 px-1 sm:px-1.5 sticky self-start z-20 overflow-y-auto category-nav-scrollbar space-y-1.5 sm:space-y-2 select-none shadow-[0_2px_10px_-3px_rgba(20,90,69,0.05)]"
           >
             {/* All Categories Button */}
             <button
@@ -751,13 +777,15 @@ function Shop() {
                   window.scrollTo(0, 0);
                 }
               }}
-              className="group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-0.5 w-full transition-all cursor-pointer select-none bg-transparent hover:bg-black/[0.02]"
+              className={`group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-1 w-full rounded-xl transition-all cursor-pointer select-none ${
+                !search.category ? "bg-[#F0F9F3]" : "bg-transparent hover:bg-black/[0.02]"
+              }`}
             >
               {!search.category && (
-                <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
+                <span className="absolute right-0 top-2 bottom-2 w-[3.5px] bg-[#145A45] rounded-l-full" />
               )}
               <div
-                className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${!search.category
+                className={`relative w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${!search.category
                   ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
                   : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
                   }`}
@@ -765,10 +793,21 @@ function Shop() {
                 <img
                   src="/agt-icon.png"
                   alt="All"
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   className="size-full object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.10)]"
                 />
+                {allProducts.length > 0 && (
+                  <span
+                    className={`hidden lg:inline-flex items-center justify-center absolute -top-1 -right-1 min-w-4.5 h-4 px-1 rounded-full text-[9px] font-extrabold leading-none border ${
+                      !search.category
+                        ? "bg-[#145A45] text-white border-white shadow-2xs"
+                        : "bg-white/95 text-[#35433B] border-[#CFE1D6]"
+                    }`}
+                  >
+                    {allProducts.length}
+                  </span>
+                )}
               </div>
               <span
                 className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${!search.category
@@ -782,13 +821,21 @@ function Shop() {
 
             {/* Categories Grouped by Homepage Headings */}
             {groupedCategories.map((group, gIdx) => {
+              const groupLabel =
+                lang === "hi"
+                  ? group.heading.title_hi
+                  : group.heading.title_en || group.heading.title_hi;
               return (
                 <div key={group.heading.id} className="space-y-1.5 sm:space-y-2">
                   {gIdx > 0 && (
-                    <div className="w-8 sm:w-10 h-[1px] bg-[#E5E7EB] my-1.5 sm:my-2 mx-auto" />
+                    <div className="w-8 sm:w-10 lg:w-full h-[1px] bg-[#E5EBE7] my-1.5 sm:my-2 mx-auto" />
                   )}
+                  <p className="hidden lg:block px-1.5 pt-1 text-[10px] font-extrabold uppercase tracking-wider text-[#5A7065] truncate">
+                    {groupLabel}
+                  </p>
                   {group.items.map((c) => {
                     const isSelected = search.category === c.slug || search.category === c.id;
+                    const count = categoryCounts.get(c.id) ?? 0;
                     return (
                       <button
                         key={c.id}
@@ -802,22 +849,35 @@ function Shop() {
                             window.scrollTo(0, 0);
                           }
                         }}
-                        className="group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-0.5 w-full transition-all cursor-pointer select-none bg-transparent hover:bg-black/[0.02]"
+                        className={`group relative flex flex-col items-center justify-center py-2 sm:py-2.5 px-1 w-full rounded-xl transition-all cursor-pointer select-none ${
+                          isSelected ? "bg-[#F0F9F3]" : "bg-transparent hover:bg-black/[0.02]"
+                        }`}
                       >
                         {isSelected && (
-                          <span className="absolute right-0 top-2 bottom-2 w-[3px] bg-[#0C831F] rounded-l-full" />
+                          <span className="absolute right-0 top-2 bottom-2 w-[3.5px] bg-[#145A45] rounded-l-full" />
                         )}
                         <div
-                          className={`w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${isSelected
+                          className={`relative w-13 h-13 sm:w-15 sm:h-15 lg:w-[66px] lg:h-[66px] rounded-[14px] p-1.5 flex items-center justify-center transition-all duration-200 shrink-0 group-hover:scale-105 ${isSelected
                             ? "bg-gradient-to-b from-[#E7F8EE] via-[#D5F0E0] to-[#BEE6CD] border-2 border-[#1E7D50] shadow-[0_4px_12px_-2px_rgba(20,90,69,0.22),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(16,78,60,0.18)] -translate-y-[1px]"
                             : "bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_3px_8px_-2px_rgba(20,90,69,0.12),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-1.5px_0_rgba(20,90,69,0.08)] group-hover:border-[#98D8AF] group-hover:shadow-[0_5px_12px_-2px_rgba(20,90,69,0.18)]"
                             }`}
                         >
                           <RailCategoryThumbnail category={c} name={getCategoryName(c)} />
+                          {count > 0 && (
+                            <span
+                              className={`hidden lg:inline-flex items-center justify-center absolute -top-1 -right-1 min-w-4.5 h-4 px-1 rounded-full text-[9px] font-extrabold leading-none border ${
+                                isSelected
+                                  ? "bg-[#145A45] text-white border-white shadow-2xs"
+                                  : "bg-white/95 text-[#35433B] border-[#CFE1D6]"
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          )}
                         </div>
                         <span
                           className={`text-xs sm:text-[13px] font-semibold text-center line-clamp-2 leading-tight mt-1.5 break-words w-full px-0.5 tracking-tight transition-colors ${isSelected
-                            ? "font-bold text-[#111827]"
+                            ? "font-extrabold text-[#0B4635]"
                             : "font-medium text-[#46544D] group-hover:text-[#111827]"
                             }`}
                           title={getCategoryName(c)}
@@ -832,8 +892,8 @@ function Shop() {
             })}
           </aside>
 
-          {/* 3. Products Main Area */}
-          <main className="flex-1 min-w-0 w-full space-y-3 sm:space-y-4">
+          {/* 3. Products Main Area (`isolate` ensures product card tags never escape above sticky top bar/rail) */}
+          <main className="flex-1 min-w-0 w-full space-y-3 sm:space-y-4 isolate pt-0.5">
             {/* Subcategories Horizontal Scroll Row (Squircle rounded-[10px] chips matching design system - no rounded-full) */}
             {subs.length > 0 && (
               <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 w-full">

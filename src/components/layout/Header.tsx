@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Phone,
   Search,
@@ -56,7 +56,25 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const status = isOpenNow(settings);
+
+  // Measure sticky <header> height dynamically so /shop bars and category rail never tuck beneath it
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof window === "undefined") return;
+    const syncHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty("--agt-header-h", `${h}px`);
+      }
+    };
+    syncHeight();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isCheckoutRoute]);
 
   const handleAIMode = (mode: "photo" | "text" | "voice") => {
     if (typeof window !== "undefined") {
@@ -431,6 +449,7 @@ export function Header() {
 
       {/* 2. Main Sticky Header — clean premium crystal glass */}
       <header
+        ref={headerRef}
         className="sticky top-0 z-40 border-b border-[rgba(20,90,69,0.12)] bg-white/95 backdrop-blur-xl shadow-[0_4px_16px_-4px_rgba(20,90,69,0.06),inset_0_-1px_0_rgba(255,255,255,0.9)]"
         style={{ fontFeatureSettings: '"ss01", "cv11"' }}
       >

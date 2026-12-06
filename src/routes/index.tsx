@@ -959,122 +959,132 @@ function PremiumStoreHome() {
       )}
 
       {/* ═══════════════════════════════════════════════════════
-          2. GROUPED CATEGORIES — Beautiful Density & Responsive Grid
+          2. GROUPED CATEGORIES — Structured Panels & Proportional Bento Rows
           ═══════════════════════════════════════════════════════ */}
       <section className="container-page space-y-4 sm:space-y-6 pt-0 sm:pt-1 pb-6 sm:pb-8">
         {catLoading && categories.length === 0 ? (
           <CategoryGridSkeleton />
         ) : (
-          <div className="space-y-7 sm:space-y-9">
-            {headings.map((heading) => {
-              const items = parentCategories.filter((c) => heading.slugs.includes(c.slug));
+          (() => {
+            type ResolvedCategoryGroup = {
+              id: string;
+              title: string;
+              icon: string;
+              items: typeof parentCategories;
+            };
 
-              if (items.length === 0) return null;
+            const resolvedGroups: ResolvedCategoryGroup[] = headings
+              .map((h) => ({
+                id: h.id,
+                title: lang === "hi" ? h.title_hi : h.title_en || h.title_hi,
+                icon: h.icon || "📦",
+                items: parentCategories.filter((c) => h.slugs.includes(c.slug)),
+              }))
+              .filter((g) => g.items.length > 0);
 
-              const headingTitle = lang === "hi" ? heading.title_hi : (heading.title_en || heading.title_hi);
+            if (uncategorizedCategories.length > 0) {
+              resolvedGroups.push({
+                id: "other-categories",
+                title: lang === "hi" ? "अन्य श्रेणियाँ" : "Other Categories",
+                icon: "📦",
+                items: uncategorizedCategories,
+              });
+            }
 
-              const isFiveRow = items.length === 5;
-              const gridColsClass = isFiveRow
-                ? "flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1 sm:grid sm:grid-cols-5 sm:gap-3 lg:gap-3.5 xl:gap-4"
-                : items.length <= 4
-                  ? "grid grid-cols-4 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
-                  : items.length === 6
-                    ? "grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
-                    : "grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4";
+            const largeGroups = resolvedGroups.filter((g) => g.items.length >= 5);
+            const compactGroups = resolvedGroups.filter((g) => g.items.length <= 4);
+
+            const renderGroupPanel = (group: ResolvedCategoryGroup, isCompactBento: boolean) => {
+              const isFiveRow = !isCompactBento && group.items.length === 5;
+              const gridColsClass = isCompactBento
+                ? "grid grid-cols-4 gap-2 sm:gap-2.5 lg:gap-3"
+                : isFiveRow
+                  ? "flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1 sm:grid sm:grid-cols-5 sm:gap-3 lg:gap-3.5"
+                  : group.items.length === 6
+                    ? "grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5"
+                    : "grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-4";
 
               return (
-                <div key={heading.id} className="gsap-reveal-section space-y-2.5 sm:space-y-3">
-                  <div className="flex items-center justify-between gap-3 pb-1 border-b border-[#D5E4D9]/80">
-                    <h3 className="font-sans text-[17.5px] sm:text-[19.5px] lg:text-[21px] font-bold text-[#18221D] tracking-normal leading-snug py-0.5 truncate">
-                      {headingTitle}
-                    </h3>
+                <div
+                  key={group.id}
+                  className="gsap-reveal-section rounded-2xl bg-white/95 border border-[#DCEAE0] p-3 sm:p-4 lg:p-5 shadow-[0_2px_14px_-4px_rgba(20,90,69,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] space-y-3 sm:space-y-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E7EFE9]">
+                    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-7 sm:size-8 place-items-center rounded-xl bg-[#ECF6F0] border border-[#CFE4D6] text-sm sm:text-base shrink-0 shadow-2xs"
+                      >
+                        {group.icon}
+                      </span>
+                      <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                        <h3 className="font-sans text-[16.5px] sm:text-[18.5px] lg:text-[20px] font-extrabold text-[#16201A] tracking-normal leading-snug truncate">
+                          {group.title}
+                        </h3>
+                        <span className="hidden sm:inline-flex items-center rounded-full bg-[#F3F8F5] border border-[#DCEAE0] px-2 py-0.5 text-[10.5px] font-bold text-[#3D4C44]">
+                          {group.items.length} {lang === "hi" ? "श्रेणियाँ" : "categories"}
+                        </span>
+                      </div>
+                    </div>
 
-                    {/* Section View All Button linked cleanly to this group's primary category */}
                     <Link
                       to="/shop"
-                      search={{ category: items[0]?.slug }}
-                      aria-label={lang === "hi" ? `${headingTitle} - सभी देखें` : `View all ${headingTitle}`}
-                      className="flex size-7 sm:size-8 items-center justify-center rounded-full bg-white hover:bg-[#145A45] text-[#18221D] hover:text-white border border-[#D5E4D9] hover:border-[#145A45] shadow-2xs hover:shadow-xs transition-all shrink-0 active:scale-90 cursor-pointer"
+                      search={{ category: group.items[0]?.slug }}
+                      aria-label={
+                        lang === "hi" ? `${group.title} - सभी देखें` : `View all ${group.title}`
+                      }
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F2F8F4] hover:bg-[#145A45] text-[#145A45] hover:text-white border border-[#CFE1D6] hover:border-[#145A45] px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold shadow-2xs transition-all shrink-0 active:scale-95 cursor-pointer"
                     >
-                      <ChevronRight className="size-4" />
+                      <span>{lang === "hi" ? "सभी देखें" : "View All"}</span>
+                      <ChevronRight className="size-3.5" />
                     </Link>
                   </div>
 
                   <div className={gridColsClass}>
-                    {items.map((c) => {
-                      return (
-                        <Link
-                          key={c.id}
-                          to="/shop"
-                          search={{ category: c.slug }}
-                          className={`group flex flex-col items-center text-center active:scale-[0.96] transition-transform duration-150 ${
-                            isFiveRow ? "shrink-0 basis-[23.5%] sm:basis-auto sm:w-full snap-start" : "w-full"
-                          }`}
-                        >
-                          <div
-                            className="relative w-full aspect-[1/1.02] rounded-[14px] overflow-hidden transition-all duration-200 bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_4px_10px_-2px_rgba(20,90,69,0.13),0_2px_4px_-1px_rgba(0,0,0,0.05),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-2px_0_rgba(20,90,69,0.09)] group-hover:-translate-y-1 group-hover:shadow-[0_8px_18px_-3px_rgba(20,90,69,0.22),0_4px_6px_-2px_rgba(0,0,0,0.06),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(20,90,69,0.12)] group-hover:border-[#98D8AF] group-active:translate-y-0 group-active:scale-[0.97]"
-                          >
-                            <CategoryThumbnail category={c} name={getCategoryName(c)} />
-                          </div>
-                          <span className="mt-1.5 sm:mt-2 text-[13px] sm:text-[14px] lg:text-[14.5px] font-semibold text-[#18221D] group-hover:text-[#145A45] leading-[1.42] tracking-normal text-center line-clamp-2 min-h-[2.84em] flex items-start justify-center px-0.5 transition-colors">
-                            {getCategoryName(c)}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-
-            {uncategorizedCategories.length > 0 && (
-              <div className="gsap-reveal-section space-y-2.5 sm:space-y-3">
-                <div className="flex items-center justify-between gap-3 pb-1 border-b border-[#D5E4D9]/80">
-                  <h3 className="font-sans text-[17.5px] sm:text-[19.5px] lg:text-[21px] font-bold text-[#18221D] tracking-normal leading-snug py-0.5 truncate">
-                    {lang === "hi" ? "अन्य श्रेणियाँ" : "Other Categories"}
-                  </h3>
-
-                  {/* Section View All Button linked cleanly to first uncategorized group */}
-                  <Link
-                    to="/shop"
-                    search={{ category: uncategorizedCategories[0]?.slug }}
-                    aria-label={lang === "hi" ? "अन्य श्रेणियाँ - सभी देखें" : "View all other categories"}
-                    className="flex size-7 sm:size-8 items-center justify-center rounded-full bg-white hover:bg-[#145A45] text-[#18221D] hover:text-white border border-[#D5E4D9] hover:border-[#145A45] shadow-2xs hover:shadow-xs transition-all shrink-0 active:scale-90 cursor-pointer"
-                  >
-                    <ChevronRight className="size-4" />
-                  </Link>
-                </div>
-
-                <div
-                  className={
-                    uncategorizedCategories.length <= 4
-                      ? "grid grid-cols-4 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
-                      : "grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 xl:gap-4"
-                  }
-                >
-                  {uncategorizedCategories.map((c) => {
-                    return (
+                    {group.items.map((c) => (
                       <Link
                         key={c.id}
                         to="/shop"
                         search={{ category: c.slug }}
-                        className="group flex flex-col items-center text-center w-full active:scale-[0.96] transition-transform duration-150"
+                        className={`group flex flex-col items-center text-center active:scale-[0.96] transition-transform duration-150 ${
+                          isFiveRow
+                            ? "shrink-0 basis-[23.5%] sm:basis-auto sm:w-full snap-start"
+                            : "w-full"
+                        }`}
                       >
-                        <div
-                          className="relative w-full aspect-[1/1.02] rounded-[14px] overflow-hidden transition-all duration-200 bg-gradient-to-b from-[#F2FAF5] via-[#E8F6ED] to-[#D5EFE0] border border-[#BEE7CE] shadow-[0_4px_10px_-2px_rgba(20,90,69,0.13),0_2px_4px_-1px_rgba(0,0,0,0.05),inset_0_1.5px_0_rgba(255,255,255,0.85),inset_0_-2px_0_rgba(20,90,69,0.09)] group-hover:-translate-y-1 group-hover:shadow-[0_8px_18px_-3px_rgba(20,90,69,0.22),0_4px_6px_-2px_rgba(0,0,0,0.06),inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-2px_0_rgba(20,90,69,0.12)] group-hover:border-[#98D8AF] group-active:translate-y-0 group-active:scale-[0.97]"
-                        >
+                        <div className="relative w-full aspect-[1/1.02] rounded-[14px] overflow-hidden transition-all duration-200 bg-gradient-to-b from-[#F5FBF7] via-[#EAF7EF] to-[#D9F1E2] border border-[#C3E7D1] shadow-[0_3px_10px_-2px_rgba(20,90,69,0.11),inset_0_1.5px_0_rgba(255,255,255,0.9)] group-hover:-translate-y-1 group-hover:shadow-[0_8px_18px_-3px_rgba(20,90,69,0.20)] group-hover:border-[#8FD4A9] group-active:translate-y-0 group-active:scale-[0.97]">
                           <CategoryThumbnail category={c} name={getCategoryName(c)} />
                         </div>
-                        <span className="mt-1.5 sm:mt-2 text-[13.5px] sm:text-[14px] lg:text-[14.5px] font-semibold text-[#18221D] group-hover:text-[#145A45] leading-[1.48] tracking-normal text-center line-clamp-2 min-h-[2.96em] flex items-start justify-center px-0.5 transition-colors">
+                        <span className="mt-1.5 sm:mt-2 text-[12.5px] sm:text-[13.5px] lg:text-[14px] font-semibold text-[#18221D] group-hover:text-[#145A45] leading-[1.38] tracking-normal text-center line-clamp-2 min-h-[2.76em] flex items-start justify-center px-0.5 transition-colors">
                           {getCategoryName(c)}
                         </span>
                       </Link>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
+              );
+            };
+
+            return (
+              <div className="space-y-4 sm:space-y-6">
+                {largeGroups.map((group) => renderGroupPanel(group, false))}
+
+                {compactGroups.length > 0 && (
+                  <div
+                    className={
+                      compactGroups.length >= 2
+                        ? "grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"
+                        : "space-y-4 sm:space-y-6"
+                    }
+                  >
+                    {compactGroups.map((group) =>
+                      renderGroupPanel(group, compactGroups.length >= 2),
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()
         )}
       </section>
 

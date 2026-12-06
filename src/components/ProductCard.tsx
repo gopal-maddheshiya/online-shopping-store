@@ -75,11 +75,11 @@ function ProductCardInner({ product }: { product: Product }) {
 
   return (
     <div
-      className="group relative flex flex-col justify-between w-full h-full bg-white rounded-xl sm:rounded-2xl border border-[#E5EAE6] hover:border-[#145A45]/40 shadow-[0_2px_8px_rgba(0,0,0,0.03),0_1px_2px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(20,90,69,0.08)] hover:-translate-y-0.5 transition-all duration-200 overflow-hidden"
+      className="group relative isolate flex flex-col justify-between w-full h-full bg-white rounded-xl sm:rounded-2xl border border-[#E5EAE6] hover:border-[#145A45]/40 shadow-[0_2px_8px_rgba(0,0,0,0.03),0_1px_2px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(20,90,69,0.08)] hover:-translate-y-0.5 transition-all duration-200 overflow-hidden"
       style={{ boxSizing: "border-box", width: "100%", maxWidth: "100%", minWidth: 0 }}
     >
-      {/* 1. Framed Product Image Canvas (Consistent studio padding + badge layered cleanly above image) */}
-      <div className="relative w-full aspect-square bg-white border-b border-[#F1F5F2] overflow-hidden">
+      {/* 1. Framed Product Image Canvas (Consistent studio padding + isolated stacking context keeps badge inside card) */}
+      <div className="relative isolate w-full aspect-square bg-white border-b border-[#F1F5F2] overflow-hidden">
         {/* Top-Left: Luxury Royal Emerald Discount Tag (z-20 always above product image) */}
         {off > 0 && (
           <div className="absolute top-2 left-2 z-20 pointer-events-none select-none">
@@ -200,13 +200,12 @@ function ProductCardInner({ product }: { product: Product }) {
                             setSelectedVariantId(v.id);
                           }
                         }}
-                        className={`flex items-center justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-colors outline-none ${
-                          isSelected
-                            ? "bg-[#EBF5EF] text-[#145A45] font-bold"
-                            : isOutOfStock
+                        className={`flex items-center justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-colors outline-none ${isSelected
+                          ? "bg-[#EBF5EF] text-[#145A45] font-bold"
+                          : isOutOfStock
                             ? "text-stone-400 opacity-50 cursor-not-allowed"
                             : "text-[#1F2923] hover:bg-[#F4F7F5] font-medium"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-1.5 truncate">
                           {isSelected ? (
