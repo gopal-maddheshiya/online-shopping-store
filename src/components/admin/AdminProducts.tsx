@@ -565,8 +565,22 @@ export function AdminProducts({
     }
   }
 
+type NameSpeechRecognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  onstart: (() => void) | null;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+  onerror: ((err: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+};
+
+type NameSpeechRecognitionCtor = new () => NameSpeechRecognition;
+
   const [isNameListening, setIsNameListening] = useState(false);
-  const nameRecognitionRef = useRef<any>(null);
+  const nameRecognitionRef = useRef<NameSpeechRecognition | null>(null);
   const modalScrollRef = useRef<HTMLDivElement>(null);
 
   const handleCategoryScrollWheel = (e: React.WheelEvent<HTMLDivElement>) => {
@@ -597,8 +611,11 @@ export function AdminProducts({
       return;
     }
 
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const win = window as unknown as {
+      SpeechRecognition?: NameSpeechRecognitionCtor;
+      webkitSpeechRecognition?: NameSpeechRecognitionCtor;
+    };
+    const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       toast.error("आवाज़ पहचान उपलब्ध नहीं है। कृपया लिखकर दर्ज करें।");
       return;
@@ -616,11 +633,12 @@ export function AdminProducts({
         toast.info("🎙️ बोलिए... सामान या ब्रांड का नाम बोलें");
       };
 
-      rec.onresult = (event: any) => {
+      rec.onresult = (event) => {
         let text = "";
         for (let i = 0; i < event.results.length; i++) {
-          if (event.results[i] && event.results[i][0]) {
-            text += event.results[i][0].transcript + " ";
+          const alt = event.results[i]?.[0];
+          if (alt?.transcript) {
+            text += alt.transcript + " ";
           }
         }
         const clean = removeStutteredWords(text).trim();
@@ -816,9 +834,9 @@ export function AdminProducts({
       });
       setFrontImageUrl(storageUrl);
       toast.success("फोटो सफलतापूर्वक Supabase क्लाउड में सुरक्षित हो गई!", { id: toastId });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Save external front error:", err);
-      toast.error(err?.message || "फोटो क्लाउड पर सेव नहीं हो सकी", { id: toastId });
+      toast.error(err instanceof Error ? err.message : "फोटो क्लाउड पर सेव नहीं हो सकी", { id: toastId });
     } finally {
       setIsSavingExternalFront(false);
     }
@@ -836,9 +854,9 @@ export function AdminProducts({
       });
       setBackImageUrl(storageUrl);
       toast.success("पीछे की फोटो Supabase क्लाउड में सुरक्षित हो गई!", { id: toastId });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Save external back error:", err);
-      toast.error(err?.message || "फोटो क्लाउड पर सेव नहीं हो सकी", { id: toastId });
+      toast.error(err instanceof Error ? err.message : "फोटो क्लाउड पर सेव नहीं हो सकी", { id: toastId });
     } finally {
       setIsSavingExternalBack(false);
     }

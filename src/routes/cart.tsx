@@ -423,8 +423,23 @@ function CartPage() {
       </div>
     ) : null;
 
+  if (!hydrated) {
+    return (
+      <div className="container-page py-6 sm:py-8 pb-28 lg:pb-12 space-y-5">
+        <div className="h-8 w-44 rounded-xl bg-[#E8E4DA]/70 animate-pulse" />
+        <div className="grid gap-6 lg:grid-cols-[1fr_21rem]">
+          <div className="space-y-3">
+            <div className="h-24 rounded-2xl bg-[#E8E4DA]/60 animate-pulse" />
+            <div className="h-24 rounded-2xl bg-[#E8E4DA]/60 animate-pulse" />
+          </div>
+          <div className="h-56 rounded-2xl bg-[#E8E4DA]/60 animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
   // --- EMPTY STATE (including when only savedItems remain) ---
-  if (hydrated && items.length === 0) {
+  if (items.length === 0) {
     return <EmptyCartView handleGoBack={handleGoBack} savedSection={savedSectionNode} />;
   }
 

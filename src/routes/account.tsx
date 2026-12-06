@@ -42,6 +42,7 @@ import { useCart } from "@/lib/cart";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { customerOrdersQuery, type Order } from "@/lib/queries";
+import { saveTrackOrderPrefill, clearLocalOrderPiiCache } from "@/lib/orders";
 import { inr, formatDate, getOrderStatusLabel } from "@/lib/format";
 import { getProductImage } from "@/lib/product-images";
 import { InvoiceView } from "@/components/InvoiceView";
@@ -620,6 +621,7 @@ function AccountPage() {
   async function handleLogout() {
     try {
       await supabase.auth.signOut();
+      clearLocalOrderPiiCache();
       setAuthView("signin");
       setSignInPhone("");
       setSignInPassword("");
@@ -940,7 +942,7 @@ function AccountPage() {
   // ==========================================
   if (!user) {
     return (
-      <div className="min-h-[85vh] bg-[#FAF8F5] flex flex-col justify-center items-center py-8 sm:py-14 px-4">
+      <div className="min-h-[85vh] bg-[#FAF8F5] flex flex-col justify-center items-center py-8 pb-36 sm:py-14 lg:pb-14 px-4">
         <div className="w-full max-w-md space-y-5">
           {/* Brand Header */}
           <div className="text-center space-y-1">
@@ -1459,7 +1461,7 @@ function AccountPage() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5]">
-      <div className="container-page py-4 sm:py-8 pb-24 lg:pb-12 max-w-4xl mx-auto space-y-6">
+      <div className="container-page py-4 sm:py-8 pb-36 lg:pb-12 max-w-4xl mx-auto space-y-6">
       {/* Sleek Profile Header Card */}
       <div className="rounded-3xl border border-[rgba(20,90,69,0.12)] bg-white p-4 sm:p-6 shadow-[0_4px_16px_-4px_rgba(20,90,69,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1679,7 +1681,8 @@ function AccountPage() {
                     >
                       <Link
                         to="/track"
-                        search={{ orderNo: order.order_no, phone: order.customer_phone } as never}
+                        search={{ orderNo: order.order_no } as never}
+                        onClick={() => saveTrackOrderPrefill(order.order_no, order.customer_phone)}
                       >
                         <span>{lang === "hi" ? "ट्रैक करें →" : "Track →"}</span>
                       </Link>
@@ -1841,6 +1844,8 @@ function AccountPage() {
               </h4>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input
+                  id="new-addr-name"
+                  name="recipient_name"
                   required
                   placeholder={lang === "hi" ? "प्राप्तकर्ता का नाम" : "Recipient Full Name"}
                   value={newRecipientName}
@@ -1848,6 +1853,8 @@ function AccountPage() {
                   className="rounded-xl border-[rgba(20,90,69,0.12)] bg-white text-xs shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] focus-visible:border-[#145A45]"
                 />
                 <Input
+                  id="new-addr-phone"
+                  name="recipient_phone"
                   required
                   type="tel"
                   maxLength={10}
@@ -1857,6 +1864,8 @@ function AccountPage() {
                   className="rounded-xl border-[rgba(20,90,69,0.12)] bg-white text-xs shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] focus-visible:border-[#145A45]"
                 />
                 <Input
+                  id="new-addr-house"
+                  name="house"
                   required
                   placeholder={lang === "hi" ? "मकान / दुकान नं." : "House/Flat No."}
                   value={newHouse}
@@ -1864,6 +1873,8 @@ function AccountPage() {
                   className="rounded-xl border-[rgba(20,90,69,0.12)] bg-white text-xs shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] focus-visible:border-[#145A45]"
                 />
                 <Input
+                  id="new-addr-area"
+                  name="area"
                   required
                   placeholder={lang === "hi" ? "मोहल्ला / सड़क" : "Area / Road"}
                   value={newArea}
@@ -1871,12 +1882,16 @@ function AccountPage() {
                   className="rounded-xl border-[rgba(20,90,69,0.12)] bg-white text-xs shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] focus-visible:border-[#145A45]"
                 />
                 <Input
+                  id="new-addr-landmark"
+                  name="landmark"
                   placeholder={lang === "hi" ? "लैंडमार्क (वैकल्पिक)" : "Landmark (Optional)"}
                   value={newLandmark}
                   onChange={(e) => setNewLandmark(e.target.value)}
                   className="rounded-xl border-[rgba(20,90,69,0.12)] bg-white text-xs shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] focus-visible:border-[#145A45]"
                 />
                 <Input
+                  id="new-addr-pin"
+                  name="pincode"
                   placeholder="273303"
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value)}
@@ -1935,6 +1950,8 @@ function AccountPage() {
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
                         <Input
+                          id={`edit-addr-name-${addr.id}`}
+                          name="edit_recipient_name"
                           required
                           value={editRecipientName}
                           onChange={(e) => setEditRecipientName(e.target.value)}
@@ -1942,6 +1959,8 @@ function AccountPage() {
                           placeholder="Recipient Name"
                         />
                         <Input
+                          id={`edit-addr-phone-${addr.id}`}
+                          name="edit_recipient_phone"
                           required
                           type="tel"
                           maxLength={10}
@@ -1951,6 +1970,8 @@ function AccountPage() {
                           placeholder="Phone"
                         />
                         <Input
+                          id={`edit-addr-house-${addr.id}`}
+                          name="edit_house"
                           required
                           value={editHouse}
                           onChange={(e) => setEditHouse(e.target.value)}
@@ -1958,6 +1979,8 @@ function AccountPage() {
                           placeholder="House No."
                         />
                         <Input
+                          id={`edit-addr-area-${addr.id}`}
+                          name="edit_area"
                           required
                           value={editArea}
                           onChange={(e) => setEditArea(e.target.value)}
@@ -1965,12 +1988,16 @@ function AccountPage() {
                           placeholder="Area / Road"
                         />
                         <Input
+                          id={`edit-addr-landmark-${addr.id}`}
+                          name="edit_landmark"
                           value={editLandmark}
                           onChange={(e) => setEditLandmark(e.target.value)}
                           className="rounded-xl border-[rgba(20,90,69,0.12)] bg-white text-xs h-8.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] focus-visible:border-[#145A45]"
                           placeholder="Landmark"
                         />
                         <Input
+                          id={`edit-addr-pin-${addr.id}`}
+                          name="edit_pincode"
                           value={editPin}
                           onChange={(e) => setEditPin(e.target.value)}
                           className="rounded-xl border-[rgba(20,90,69,0.12)] bg-white text-xs h-8.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] focus-visible:border-[#145A45]"

@@ -64,11 +64,11 @@ export function AdminReviews({ products }: AdminReviewsProps) {
     refetch,
     isFetching,
   } = useQuery({
-    queryKey: ["admin-all-reviews"],
+    queryKey: ["admin-all-reviews", products.length],
     queryFn: async (): Promise<AdminReviewItem[]> => {
       try {
-        const { data, error } = await (supabase as any)
-          .from("product_reviews")
+        const { data, error } = await supabase
+          .from("product_reviews" as never)
           .select("*")
           .order("created_at", { ascending: false });
 
@@ -77,7 +77,8 @@ export function AdminReviews({ products }: AdminReviewsProps) {
           return [];
         }
 
-        return (data || []).map((r: any) => ({
+        const rows = (data || []) as AdminReviewItem[];
+        return rows.map((r) => ({
           ...r,
           product: productMap.get(r.product_id) || null,
         }));
@@ -92,9 +93,9 @@ export function AdminReviews({ products }: AdminReviewsProps) {
   async function handleToggleApproval(review: AdminReviewItem) {
     const nextStatus = !review.is_approved;
     try {
-      const { error } = await (supabase as any)
-        .from("product_reviews")
-        .update({ is_approved: nextStatus })
+      const { error } = await supabase
+        .from("product_reviews" as never)
+        .update({ is_approved: nextStatus } as never)
         .eq("id", review.id);
 
       if (error) throw error;
@@ -107,8 +108,8 @@ export function AdminReviews({ products }: AdminReviewsProps) {
 
       await queryClient.invalidateQueries({ queryKey: ["admin-all-reviews"] });
       await queryClient.invalidateQueries({ queryKey: ["product-reviews", review.product_id] });
-    } catch (err: any) {
-      toast.error(err.message || "Failed to update review status");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to update review status");
     }
   }
 
@@ -120,8 +121,8 @@ export function AdminReviews({ products }: AdminReviewsProps) {
 
     setDeletingId(reviewId);
     try {
-      const { error } = await (supabase as any)
-        .from("product_reviews")
+      const { error } = await supabase
+        .from("product_reviews" as never)
         .delete()
         .eq("id", reviewId);
 
@@ -130,8 +131,8 @@ export function AdminReviews({ products }: AdminReviewsProps) {
       toast.success("समीक्षा हटा दी गई (Review deleted)");
       await queryClient.invalidateQueries({ queryKey: ["admin-all-reviews"] });
       await queryClient.invalidateQueries({ queryKey: ["product-reviews", productId] });
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete review");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete review");
     } finally {
       setDeletingId(null);
     }

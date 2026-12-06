@@ -205,8 +205,8 @@ export function ProductReviewsSection({ product, localizedName }: ProductReviews
               </div>
               <div className="mt-1 text-[11px] font-semibold text-[#6B7280]">
                 {lang === "hi"
-                  ? `${stats.count} ग्राहकों द्वारा सत्यापित रेटिंग`
-                  : `Based on ${stats.count} verified ratings`}
+                  ? `${stats.count} ग्राहक रेटिंग व समीक्षाएं`
+                  : `Based on ${stats.count} customer ratings`}
               </div>
             </div>
 

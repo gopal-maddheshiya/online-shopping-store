@@ -373,10 +373,8 @@ export function Header() {
                       <Store className="size-2.5 text-[#F5D061]" />
                     )}
                   </span>
-                  <div className="relative flex-1 overflow-hidden min-w-0">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-[#07271D] via-[#07271D]/75 to-transparent z-10" />
-                    <div className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-[#07271D] via-[#07271D]/75 to-transparent z-10" />
-                    <div className="animate-marquee-smooth flex items-center gap-2.5 pl-4 pr-4 py-0.5 text-[11px] whitespace-nowrap">
+                  <div className="relative flex-1 overflow-hidden min-w-0 marquee-mask-x">
+                    <div className="animate-marquee-smooth flex items-center gap-2.5 px-6 py-0.5 text-[11px] whitespace-nowrap">
                       {mobileSnippet}
                       {mobileSnippet ? (
                         <span className="text-[#E3B341]/60 font-bold">•</span>
@@ -405,8 +403,8 @@ export function Header() {
                 {/* ─── LAPTOP / DESKTOP VIEW (Clean Un-Boxed Center Marquee + Crisp Side Info) ─── */}
                 <div className="hidden md:flex items-center shrink-0">{fulfillmentInline}</div>
 
-                <div className="hidden md:flex items-center flex-1 min-w-0 overflow-hidden marquee-mask-x px-2">
-                  <div className="animate-marquee-desktop">
+                <div className="hidden md:flex items-center flex-1 min-w-0 overflow-hidden marquee-mask-x px-4">
+                  <div className="animate-marquee-desktop px-4">
                     {renderDesktopMarqueeTrack("a")}
                     <div aria-hidden="true">{renderDesktopMarqueeTrack("b")}</div>
                   </div>
@@ -569,6 +567,27 @@ export function Header() {
                   <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.8 13.47 3.8 11.91C3.8 7.37 7.5 3.67 12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15ZM16.56 14.43C16.31 14.31 15.08 13.7 14.85 13.62C14.62 13.53 14.46 13.49 14.29 13.74C14.13 13.99 13.64 14.56 13.49 14.73C13.34 14.89 13.2 14.91 12.95 14.79C12.7 14.67 11.89 14.4 10.93 13.55C10.18 12.89 9.68 12.07 9.53 11.82C9.38 11.57 9.51 11.44 9.64 11.31C9.75 11.2 9.89 11.02 10.01 10.87C10.13 10.72 10.18 10.62 10.26 10.45C10.34 10.28 10.3 10.14 10.24 10.02C10.18 9.9 9.69 8.69 9.48 8.19C9.28 7.7 9.07 7.77 8.92 7.76C8.78 7.75 8.61 7.75 8.45 7.75C8.28 7.75 8.01 7.81 7.79 8.05C7.56 8.3 6.93 8.89 6.93 10.09C6.93 11.29 7.8 12.45 7.92 12.61C8.04 12.77 9.64 15.25 12.1 16.31C12.68 16.56 13.14 16.71 13.49 16.82C14.07 17.01 14.6 16.98 15.02 16.92C15.49 16.85 16.47 16.33 16.67 15.75C16.88 15.18 16.88 14.69 16.81 14.58C16.75 14.47 16.58 14.41 16.33 14.29L16.56 14.43Z" />
                 </svg>
               </a>
+
+              {/* Desktop Cart Pill Button (Visible across all desktop routes including /product/<slug>) */}
+              <Link
+                to="/cart"
+                preload="intent"
+                className={`hidden md:flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all shadow-xs shrink-0 ${
+                  cartCount > 0
+                    ? "bg-[#145A45] text-white border border-[#145A45] hover:bg-[#0E4333]"
+                    : "border border-[rgba(20,90,69,0.14)] bg-[#FAF8F5] text-[#16201A] hover:bg-[#EBF3ED] hover:border-[#145A45]/30"
+                }`}
+                aria-label={lang === "hi" ? `थैला (${cartCount})` : `Cart (${cartCount})`}
+                title={lang === "hi" ? "मेरा थैला देखें" : "View Basket"}
+              >
+                <ShoppingBag className={`size-3.5 ${cartCount > 0 ? "text-amber-300" : "text-[#145A45]"}`} />
+                <span>{lang === "hi" ? "थैला" : "Cart"}</span>
+                {cartCount > 0 && (
+                  <span className="inline-flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-amber-400 text-[#0A3628] px-1 text-[10px] font-black leading-none">
+                    {cartCount > 99 ? "99+" : cartCount}
+                  </span>
+                )}
+              </Link>
 
               {/* Account Link */}
               <Link
@@ -973,11 +992,12 @@ export function Header() {
               {/* WhatsApp & Call Buttons */}
               <div className="grid grid-cols-2 gap-2">
                 <a
-                  href={`https://wa.me/91${cleanPhone.replace(/^(\+91|91|0)/, "")}?text=${encodeURIComponent(
+                  href={waHref(
+                    storeWhatsApp,
                     lang === "hi"
                       ? "नमस्ते अरुण गोपाल ट्रेडर्स, मुझे राशन/किराना ऑर्डर करना है।"
                       : "Hello Arun Gopal Traders, I want to place an order.",
-                  )}`}
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-1.5 rounded-full bg-[#25D366] hover:bg-[#1EBD5A] py-2 px-3 text-xs font-bold text-white transition-all shadow-xs active:scale-95"

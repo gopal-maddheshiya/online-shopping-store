@@ -22,7 +22,7 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { FloatingCartBar } from "@/components/cart/FloatingCartBar";
 import { Toaster } from "@/components/ui/sonner";
 import { useRealtimeSync } from "@/lib/realtime-sync";
-import { settingsQuery } from "@/lib/queries";
+import { settingsQuery, DEFAULT_STORE_SETTINGS } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site-config";
 import {
   getStoreSchema,
@@ -104,7 +104,9 @@ export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
   loader: async ({ context }) => {
-    const settings = await context.queryClient.ensureQueryData(settingsQuery);
+    const settings = await context.queryClient
+      .ensureQueryData(settingsQuery)
+      .catch(() => DEFAULT_STORE_SETTINGS);
     return { settings };
   },
   head: ({ loaderData }) => {

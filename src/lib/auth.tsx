@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,20 +18,38 @@ type AuthContextValue = {
   profile: Profile | null;
   isAdmin: boolean;
   loading: boolean;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: () => Promise<boolean>;
   signInWithGoogle: (redirectTo?: string) => Promise<{ error: Error | null }>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function resolveSafeOAuthRedirect(redirectTo?: string): string {
+  const defaultRedirect =
+    typeof window !== "undefined" ? window.location.href : `${SITE_URL}/account`;
+  if (!redirectTo) return defaultRedirect;
+
+  const trimmed = redirectTo.trim();
+  const baseOrigin =
+    typeof window !== "undefined" ? window.location.origin : new URL(SITE_URL).origin;
+  try {
+    const parsed = new URL(trimmed, baseOrigin);
+    if (parsed.origin === baseOrigin || parsed.origin === new URL(SITE_URL).origin) {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to safe current page URL
+  }
+  return defaultRedirect;
+}
+
 /**
  * Initiates official Supabase Google OAuth sign-in flow.
- * Uses provider: "google" with appropriate redirect target.
+ * Uses provider: "google" with validated same-origin redirect target.
  */
 export async function signInWithGoogle(redirectTo?: string): Promise<{ error: Error | null }> {
   try {
-    const targetUrl =
-      redirectTo || (typeof window !== "undefined" ? window.location.href : `${SITE_URL}/account`);
+    const targetUrl = resolveSafeOAuthRedirect(redirectTo);
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -57,21 +75,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  async function loadUserData(userId: string | undefined, currentUser?: User | null) {
+  const loadUserData = useCallback(async (userId: string | undefined, currentUser?: User | null): Promise<boolean> => {
     if (!userId) {
       setProfile(null);
       setIsAdmin(false);
-      return;
+      return false;
     }
 
     try {
-      const [{ data: prof }, { data: roles }] = await Promise.all([
+      const [{ data: prof }, { data: roles }, rpcAdminRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("id, full_name, phone, email")
           .eq("id", userId)
           .maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", userId),
+        Promise.resolve(supabase.rpc("is_store_admin" as never)).catch(() => ({ data: false })),
       ]);
 
       let userProfile = (prof as Profile) ?? null;
@@ -134,17 +153,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setProfile(userProfile);
 
-      // Security check: only designated store owner or explicit DB admin roles have admin privileges
-      const cleanedPhone = (u?.phone || "").replace(/\D/g, "");
-      const isOwner = Boolean(
-        (cleanedPhone && (cleanedPhone.endsWith("6388354988") || cleanedPhone.endsWith("9621617360") || cleanedPhone.endsWith("8960908972"))) ||
-        (u?.email && u.email.toLowerCase() === "gopalmaddheshiya138@gmail.com")
-      );
-      setIsAdmin(isOwner || Boolean(roles?.some((r) => r.role === "admin")));
+      // Authoritative DB RBAC check (no hardcoded owner phones exposed in client bundle)
+      const rpcIsAdmin = Boolean((rpcAdminRes as { data?: unknown } | null)?.data);
+      const isAdminResult = rpcIsAdmin || Boolean(roles?.some((r) => r.role === "admin"));
+      setIsAdmin(isAdminResult);
+      return isAdminResult;
     } catch (err) {
       console.error("Error loading user profile:", err);
+      return false;
     }
-  }
+  }, [session?.user]);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
@@ -152,13 +170,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void loadUserData(newSession?.user?.id, newSession?.user);
     });
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        if (/refresh\s*token/i.test(error.message || "")) {
+          void supabase.auth.signOut({ scope: "local" });
+        }
+        setSession(null);
+        setProfile(null);
+        setIsAdmin(false);
+        setLoading(false);
+        return;
+      }
       setSession(data.session);
       void loadUserData(data.session?.user?.id, data.session?.user).finally(() => setLoading(false));
     });
 
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  const refreshProfile = useCallback(async (): Promise<boolean> => {
+    const { data } = await supabase.auth.getSession();
+    setSession(data.session);
+    return await loadUserData(data.session?.user?.id, data.session?.user);
+  }, [loadUserData]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -167,10 +201,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       isAdmin,
       loading,
-      refreshProfile: () => loadUserData(session?.user?.id),
+      refreshProfile,
       signInWithGoogle,
     }),
-    [session, profile, isAdmin, loading],
+    [session, profile, isAdmin, loading, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

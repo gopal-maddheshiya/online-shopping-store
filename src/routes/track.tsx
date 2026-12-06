@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Search,
@@ -31,7 +31,7 @@ import { inr, formatDate, getOrderStatusLabel, PAYMENT_LABEL, telHref, waHref } 
 import { settingsQuery, type Order } from "@/lib/queries";
 import { OrderTimeline } from "@/components/OrderTimeline";
 import { getProductImage } from "@/lib/product-images";
-import { fetchOrderForTracking, subscribeToOrderRealtime } from "@/lib/orders";
+import { fetchOrderForTracking, subscribeToOrderRealtime, consumeTrackOrderPrefill } from "@/lib/orders";
 import { supabase } from "@/integrations/supabase/client";
 import { InvoiceView } from "@/components/InvoiceView";
 import { CancelOrderModal } from "@/components/CancelOrderModal";
@@ -41,13 +41,11 @@ import { getBreadcrumbSchema, LOCAL_GEO_META, PUBLIC_ROBOTS_META } from "@/lib/s
 
 type TrackSearchParams = {
   orderNo?: string | undefined;
-  phone?: string | undefined;
 };
 
 export const Route = createFileRoute("/track")({
   validateSearch: (search: Record<string, unknown>): TrackSearchParams => ({
     orderNo: typeof search["orderNo"] === "string" ? (search["orderNo"] as string) : undefined,
-    phone: typeof search["phone"] === "string" ? (search["phone"] as string) : undefined,
   }),
 
   head: () => ({
@@ -113,10 +111,24 @@ function TrackPage() {
   const { data: settings } = useQuery(settingsQuery);
 
   const [orderNoInput, setOrderNoInput] = useState(search.orderNo ?? "");
-  const [phoneInput, setPhoneInput] = useState(search.phone ?? "");
+  const [phoneInput, setPhoneInput] = useState("");
   const [searchedOrder, setSearchedOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(false);
-  const [errorCode, setErrorCode] = useState<"empty_order" | "empty_phone" | "not_found" | "network" | null>(null);
+  const [errorCode, setErrorCode] = useState<
+    "empty_order" | "empty_phone" | "invalid_phone" | "rate_limited" | "not_found" | "network" | null
+  >(null);
+  const failedAttemptsRef = useRef(0);
+  const cooldownUntilRef = useRef(0);
+  const latestLookupRef = useRef({
+    orderNoInput: search.orderNo ?? "",
+    phoneInput: "",
+    customerPhone: "",
+  });
+  latestLookupRef.current = {
+    orderNoInput,
+    phoneInput,
+    customerPhone: searchedOrder?.customer_phone ?? "",
+  };
 
   // Reorder state
   const [reorderLoading, setReorderLoading] = useState(false);
@@ -142,7 +154,15 @@ function TrackPage() {
         ? language === "hi"
           ? "कृपया अपना 10 अंकों का मोबाइल नंबर दर्ज करें"
           : "Please enter your 10-digit mobile number"
-        : errorCode === "not_found"
+        : errorCode === "invalid_phone"
+          ? language === "hi"
+            ? "कृपया पूरा 10 अंकों का सही मोबाइल नंबर दर्ज करें"
+            : "Please enter a valid 10-digit mobile number"
+          : errorCode === "rate_limited"
+            ? language === "hi"
+              ? "बहुत अधिक गलत प्रयास। कृपया 15 सेकंड बाद फिर प्रयास करें।"
+              : "Too many failed attempts. Please wait 15 seconds before trying again."
+            : errorCode === "not_found"
           ? language === "hi"
             ? "इस ऑर्डर नंबर और मोबाइल नंबर से कोई ऑर्डर नहीं मिला। कृपया नंबर जांचें।"
             : "No order found matching this Order Number and Mobile Number. Please check and try again."
@@ -356,15 +376,28 @@ function TrackPage() {
 
   async function fetchOrder(orderNo: string, phone: string) {
     if (!orderNo.trim() || !phone.trim()) return;
+    if (Date.now() < cooldownUntilRef.current) {
+      setErrorCode("rate_limited");
+      return;
+    }
 
     setLoading(true);
     setErrorCode(null);
     try {
       const { order, error } = await fetchOrderForTracking(orderNo, phone);
       if (error || !order) {
-        setErrorCode("not_found");
+        failedAttemptsRef.current += 1;
+        if (failedAttemptsRef.current >= 5) {
+          cooldownUntilRef.current = Date.now() + 15_000;
+          failedAttemptsRef.current = 0;
+          setErrorCode("rate_limited");
+        } else {
+          setErrorCode("not_found");
+        }
         setSearchedOrder(null);
       } else {
+        failedAttemptsRef.current = 0;
+        cooldownUntilRef.current = 0;
         setSearchedOrder(order);
       }
     } catch (err: unknown) {
@@ -410,9 +443,10 @@ function TrackPage() {
           };
         });
 
-        // Refetch full order in background while preserving the latest realtime status
-        const activeOrderNo = targetNo || orderNoInput;
-        const activePhone = phoneInput || searchedOrder.customer_phone;
+        // Refetch full order in background while preferring fresh DB status/payment_status
+        const activeOrderNo = targetNo || latestLookupRef.current.orderNoInput;
+        const activePhone =
+          latestLookupRef.current.phoneInput || latestLookupRef.current.customerPhone;
         if (activeOrderNo && activePhone) {
           void fetchOrderForTracking(activeOrderNo, activePhone).then(({ order }) => {
             if (order) {
@@ -420,9 +454,9 @@ function TrackPage() {
                 if (!curr) return order;
                 return {
                   ...order,
-                  status: partial.status || curr.status || order.status,
-                  notes: partial.notes !== undefined ? partial.notes : (curr.notes ?? null),
-                  payment_status: (partial.payment_status ?? curr.payment_status ?? null) as string | null,
+                  status: partial.status || order.status || curr.status,
+                  notes: partial.notes !== undefined ? partial.notes : (order.notes ?? curr.notes ?? null),
+                  payment_status: (partial.payment_status ?? order.payment_status ?? curr.payment_status ?? null) as string | null,
                 };
               });
             }
@@ -433,19 +467,32 @@ function TrackPage() {
     );
 
     return unsub;
-  }, [searchedOrder?.id, searchedOrder?.order_no, language, orderNoInput, phoneInput]);
+  }, [searchedOrder?.id, searchedOrder?.order_no, language]);
 
 
   useEffect(() => {
-    if (search.orderNo && search.phone) {
-      void fetchOrder(search.orderNo, search.phone);
-    } else {
-      const lastPhone = localStorage.getItem("agt.last_phone");
-      if (lastPhone) {
-        setPhoneInput((prev) => prev || lastPhone);
+    // Strip any legacy ?phone= query parameter from URL to avoid leaking customer PII
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("phone")) {
+        url.searchParams.delete("phone");
+        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
       }
     }
-  }, [search.orderNo, search.phone]);
+
+    const prefill = consumeTrackOrderPrefill(search.orderNo);
+    if (prefill) {
+      setOrderNoInput(prefill.orderNo);
+      setPhoneInput(prefill.phone);
+      void fetchOrder(prefill.orderNo, prefill.phone);
+      return;
+    }
+
+    const lastPhone = typeof window !== "undefined" ? localStorage.getItem("agt.last_phone") : null;
+    if (lastPhone) {
+      setPhoneInput((prev) => prev || lastPhone);
+    }
+  }, [search.orderNo]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -457,7 +504,16 @@ function TrackPage() {
       setErrorCode("empty_phone");
       return;
     }
-    void fetchOrder(orderNoInput, phoneInput);
+    const cleanDigits = phoneInput.replace(/\D/g, "").slice(-10);
+    if (cleanDigits.length !== 10) {
+      setErrorCode("invalid_phone");
+      return;
+    }
+    if (Date.now() < cooldownUntilRef.current) {
+      setErrorCode("rate_limited");
+      return;
+    }
+    void fetchOrder(orderNoInput, cleanDigits);
   }
 
   return (
@@ -488,6 +544,7 @@ function TrackPage() {
             </Label>
             <Input
               id="track-order-no"
+              name="orderNo"
               autoComplete="off"
               placeholder={language === "hi" ? "उदा. AGT-1001" : "e.g. AGT-1001"}
               value={orderNoInput}
@@ -503,6 +560,7 @@ function TrackPage() {
             </Label>
             <Input
               id="track-phone"
+              name="phone"
               type="tel"
               autoComplete="tel"
               placeholder={language === "hi" ? "10 अंकों का मोबाइल नंबर" : "10-digit mobile number"}

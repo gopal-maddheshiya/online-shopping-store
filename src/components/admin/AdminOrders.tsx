@@ -218,7 +218,7 @@ export function AdminOrders({
             ? {
                 ...prev,
                 payment_status: "refunded",
-                refund_amount: refundVal,
+                refund_amount: alreadyRefunded + refundVal,
                 refund_reason: refundReason,
               }
             : null
@@ -601,6 +601,28 @@ export function AdminOrders({
                     <span className="block text-[9px] uppercase font-bold text-[#6B746F]">
                       {order.payment_method} • {order.payment_status ?? "pending"}
                     </span>
+                    {(() => {
+                      const meta = (order.payment_metadata || {}) as {
+                        customer_claimed_paid?: boolean;
+                        utr_ref?: string;
+                      };
+                      const ref = meta.utr_ref || order.transaction_id || order.gateway_payment_id;
+                      if (meta.customer_claimed_paid && order.payment_status !== "paid") {
+                        return (
+                          <span className="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                            UPI Claimed{ref ? ` • UTR: ${ref}` : ""}
+                          </span>
+                        );
+                      }
+                      if (ref) {
+                        return (
+                          <span className="mt-0.5 block font-mono text-[9px] text-[#145A45]">
+                            Ref: {ref}
+                          </span>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
                 </div>
 
@@ -755,6 +777,28 @@ export function AdminOrders({
                         <span className="text-[10px] text-[#6B746F] uppercase">
                           {order.payment_method} • {order.payment_status ?? "pending"}
                         </span>
+                        {(() => {
+                          const meta = (order.payment_metadata || {}) as {
+                            customer_claimed_paid?: boolean;
+                            utr_ref?: string;
+                          };
+                          const ref = meta.utr_ref || order.transaction_id || order.gateway_payment_id;
+                          if (meta.customer_claimed_paid && order.payment_status !== "paid") {
+                            return (
+                              <span className="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                                UPI Claimed{ref ? ` • UTR: ${ref}` : ""}
+                              </span>
+                            );
+                          }
+                          if (ref) {
+                            return (
+                              <span className="mt-0.5 block font-mono text-[9px] text-[#145A45]">
+                                Ref: {ref}
+                              </span>
+                            );
+                          }
+                          return null;
+                        })()}
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -984,13 +1028,35 @@ export function AdminOrders({
               <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-[#E8E4DA] bg-white text-xs">
                 <div>
                   <span className="font-bold text-[#1F2924] block">Payment Method & Status</span>
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex flex-wrap items-center gap-2 mt-0.5">
                     <span className="text-[#6B746F] uppercase font-semibold">{selectedOrder.payment_method}</span>
                     {selectedOrder.refund_amount && selectedOrder.refund_amount > 0 ? (
                       <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-md">
                         Refunded: {inr(selectedOrder.refund_amount)}
                       </span>
                     ) : null}
+                    {(() => {
+                      const meta = (selectedOrder.payment_metadata || {}) as {
+                        customer_claimed_paid?: boolean;
+                        utr_ref?: string;
+                      };
+                      const ref =
+                        meta.utr_ref || selectedOrder.transaction_id || selectedOrder.gateway_payment_id;
+                      return (
+                        <>
+                          {meta.customer_claimed_paid && selectedOrder.payment_status !== "paid" ? (
+                            <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-md">
+                              Customer Claimed Paid — Verify
+                            </span>
+                          ) : null}
+                          {ref ? (
+                            <span className="text-[10px] font-mono font-bold text-[#0E3F31] bg-[#E8F1EC] px-2 py-0.5 rounded-md">
+                              UTR / Txn: {ref}
+                            </span>
+                          ) : null}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">

@@ -1,3 +1,4 @@
+import { supabase } from "../integrations/supabase/client";
 import { searchImagesServerFn, sanitizeGroceryQuery, type ServerImageResult } from "./server-image-search";
 
 /**
@@ -28,9 +29,19 @@ export async function searchWebProductImages(query: string): Promise<WebImageRes
   const results: WebImageResult[] = [];
   const seenUrls = new Set<string>();
 
-  // 1. Primary Priority: Official TanStack Start Server RPC Function
+  let accessToken = "";
   try {
-    const serverResults = (await searchImagesServerFn({ data: cleanQ })) as ServerImageResult[];
+    const { data: sessionData } = await supabase.auth.getSession();
+    accessToken = sessionData?.session?.access_token || "";
+  } catch {
+    accessToken = "";
+  }
+
+  // 1. Primary Priority: Official Authenticated TanStack Start Server RPC Function
+  try {
+    const serverResults = (await searchImagesServerFn({
+      data: { query: cleanQ, accessToken },
+    })) as ServerImageResult[];
     if (Array.isArray(serverResults) && serverResults.length > 0) {
       for (const item of serverResults) {
         if (item.url && typeof item.url === "string" && item.url.startsWith("http")) {
@@ -58,37 +69,43 @@ export async function searchWebProductImages(query: string): Promise<WebImageRes
     return results;
   }
 
-  // 2. Secondary Priority: REST API route /api/search/images
-  try {
-    const res = await fetch(`/api/search/images?q=${encodeURIComponent(cleanQ)}`, {
-      headers: {
-        Accept: "application/json",
-      },
-    });
+  // 2. Secondary Priority: Authenticated REST API route /api/search/images
+  if (accessToken) {
+    try {
+      const res = await fetch(`/api/search/images?q=${encodeURIComponent(cleanQ)}`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
 
-    if (res.ok) {
-      const data = (await res.json()) as { success?: boolean; results?: any[] };
-      if (Array.isArray(data?.results) && data.results.length > 0) {
-        for (const item of data.results) {
-          if (item.url && typeof item.url === "string" && item.url.startsWith("http")) {
-            if (!seenUrls.has(item.url)) {
-              seenUrls.add(item.url);
-              results.push({
-                id: item.id || `rest-${results.length}`,
-                url: item.url,
-                title: item.title || cleanQ,
-                source: item.source || "Web",
-                thumbnail: item.thumbnail || item.url,
-                width: item.width,
-                height: item.height,
-              });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          success?: boolean;
+          results?: Array<Partial<WebImageResult>>;
+        };
+        if (Array.isArray(data?.results) && data.results.length > 0) {
+          for (const item of data.results) {
+            if (item.url && typeof item.url === "string" && item.url.startsWith("http")) {
+              if (!seenUrls.has(item.url)) {
+                seenUrls.add(item.url);
+                results.push({
+                  id: item.id || `rest-${results.length}`,
+                  url: item.url,
+                  title: item.title || cleanQ,
+                  source: item.source || "Web",
+                  thumbnail: item.thumbnail || item.url,
+                  width: item.width,
+                  height: item.height,
+                });
+              }
             }
           }
         }
       }
+    } catch (restErr) {
+      console.warn("[Web Image Search] REST API attempt failed:", restErr);
     }
-  } catch (restErr) {
-    console.warn("[Web Image Search] REST API attempt failed:", restErr);
   }
 
   if (results.length >= 15) {
@@ -107,12 +124,24 @@ export async function searchWebProductImages(query: string): Promise<WebImageRes
 
       const wikiRes = await fetch(wikiUrl);
       if (wikiRes.ok) {
-        const wikiData = (await wikiRes.json()) as any;
+        const wikiData = (await wikiRes.json()) as {
+          query?: {
+            pages?: Record<
+              string,
+              {
+                pageid?: number;
+                title?: string;
+                imageinfo?: Array<{ thumburl?: string; url?: string }>;
+              }
+            >;
+          };
+        };
         const pages = wikiData?.query?.pages || {};
 
         for (const pageId of Object.keys(pages)) {
           const page = pages[pageId];
-          const info = page?.imageinfo?.[0];
+          if (!page) continue;
+          const info = page.imageinfo?.[0];
           const imgUrl = info?.thumburl || info?.url;
 
           if (

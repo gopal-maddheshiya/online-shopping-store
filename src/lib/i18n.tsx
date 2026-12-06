@@ -66,6 +66,34 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+const PRODUCT_NAME_HI_FIXES: Record<string, string> = {
+  "haldiram-s-aloo-bhujia": "हल्दीराम आलू भुजिया",
+  "rajdhani-chana-sattu": "राजधानी चना सत्तू",
+  "fortune-soya-chunks": "फॉर्च्यून सोयाबीन चंक्स",
+  "gala-kingkong-grass-floor-broom": "फूल झाड़ू",
+  "india-gate-basmati-rice": "इंडिया गेट बासमती चावल",
+};
+
+function normalizeHindiProductTitle(rawHi: string, slug?: string): string {
+  if (slug && PRODUCT_NAME_HI_FIXES[slug]) {
+    return PRODUCT_NAME_HI_FIXES[slug];
+  }
+  const trimmed = rawHi.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === "fool wala jhadu") return "फूल झाड़ू";
+  if (lower === "black phenyl") return "ब्लैक फिनाइल";
+  if (lower === "dettol antiseptic liquid") return "डेटॉल एंटीसेप्टिक लिक्विड";
+  if (lower === "steel scrubber ball") return "स्टील स्क्रबर बॉल";
+  if (lower.startsWith("india gate basmati")) return "इंडिया गेट बासमती चावल";
+  if (lower.includes("हार्पिक disinfectant")) return "हार्पिक बाथरूम क्लीनर";
+  if (lower.includes("विम lemon")) return "विम लेमन डिशवॉश बार";
+
+  return trimmed
+    .replace(/आलओओ/g, "आलू")
+    .replace(/सटयू/g, "सत्तू")
+    .replace(/चयूनकस/g, "चंक्स");
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // Always start with SSR default "hi" to avoid HTML hydration mismatches; sync saved lang post-mount
   const [lang, setLangState] = useState<Language>("hi");
@@ -82,6 +110,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.lang = lang;
+      if (
+        lang === "en" &&
+        document.title.includes("अरुण गोपाल ट्रेडर्स") &&
+        window.location.pathname === "/"
+      ) {
+        document.title = "Arun Gopal Traders — Kirana & General Store | Maharajganj";
+      } else if (
+        lang === "hi" &&
+        document.title.startsWith("Arun Gopal Traders — Kirana") &&
+        window.location.pathname === "/"
+      ) {
+        document.title = "अरुण गोपाल ट्रेडर्स — किराना एवं जनरल स्टोर | महाराजगंज";
+      }
     }
   }, [lang]);
 
@@ -150,11 +191,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const name_en = isObj ? productOrName.name_en : undefined;
 
     if (lang === "hi") {
-      // 1. Direct database field
+      // 1. Direct database field (normalized for legacy mistransliterations)
       if (name_hi && name_hi.trim().length > 0) {
-        return name_hi.trim();
+        return normalizeHindiProductTitle(name_hi, slug);
       }
       // 2. Exact slug lookup
+      if (slug && PRODUCT_NAME_HI_FIXES[slug]) {
+        return PRODUCT_NAME_HI_FIXES[slug];
+      }
       if (slug && PRODUCT_NAMES_HI[slug]) {
         return PRODUCT_NAMES_HI[slug];
       }

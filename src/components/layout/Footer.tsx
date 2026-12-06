@@ -34,8 +34,28 @@ export function Footer() {
   const currentPath = useRouterState({ select: (state) => state.location.pathname });
   const isCheckoutRoute = currentPath === "/checkout";
   const hideFloatingWhatsapp = isCheckoutRoute;
+  const hasFloatingCartBar =
+    cartCount > 0 &&
+    !currentPath.startsWith("/admin") &&
+    !currentPath.startsWith("/product/") &&
+    currentPath !== "/cart" &&
+    !isCheckoutRoute;
   const timingsRef = useRef<HTMLDivElement | null>(null);
   const [isTimingsVisible, setIsTimingsVisible] = useState(false);
+  const [hasScrolledPastFold, setHasScrolledPastFold] = useState(false);
+
+  useEffect(() => {
+    if (hideFloatingWhatsapp || typeof window === "undefined") {
+      setHasScrolledPastFold(false);
+      return;
+    }
+    const handleScroll = () => {
+      setHasScrolledPastFold(window.scrollY > 220);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [hideFloatingWhatsapp]);
 
   useEffect(() => {
     if (hideFloatingWhatsapp || typeof IntersectionObserver === "undefined") {
@@ -278,7 +298,15 @@ export function Footer() {
       </div>
 
       {/* 3. Bottom Copyright Bar */}
-      <div className={`border-t border-white/[0.08] py-4 bg-[#03140F] ${isCheckoutRoute ? "pb-6" : "pb-[calc(4.75rem+env(safe-area-inset-bottom))]"} lg:pb-4`}>
+      <div
+        className={`border-t border-white/[0.08] py-4 bg-[#03140F] ${
+          isCheckoutRoute
+            ? "pb-6"
+            : hasFloatingCartBar
+              ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
+              : "pb-[calc(4.75rem+env(safe-area-inset-bottom))]"
+        } lg:pb-4`}
+      >
         <div className="container-page flex flex-col items-center justify-between gap-2 text-xs text-emerald-200/60 sm:flex-row">
           <p>© {new Date().getFullYear()} <span className="text-emerald-100 font-semibold">{t.storeName}</span>. {t.storeAddressShort.replace(/\.+$/, "")}.</p>
           <p className="flex items-center gap-1.5 font-medium text-emerald-300">
@@ -287,14 +315,18 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Desktop Floating WhatsApp Quick Order Button (hidden on /checkout & gracefully tucks away when Footer Store Timings are visible) */}
+      {/* Desktop Floating WhatsApp Quick Order Button (appears after scrolling past fold so it never overlaps 8th category card, & tucks away at Footer Timings) */}
       {!hideFloatingWhatsapp && (
         <div
           className={`fixed right-8 z-40 hidden lg:flex transition-all duration-300 ${
             cartCount > 0 && currentPath !== "/cart" && !currentPath.startsWith("/product/")
               ? "lg:bottom-36"
               : "lg:bottom-6"
-          } ${isTimingsVisible ? "opacity-0 pointer-events-none translate-y-2" : "opacity-100 translate-y-0"}`}
+          } ${
+            !hasScrolledPastFold || isTimingsVisible
+              ? "opacity-0 pointer-events-none translate-y-3"
+              : "opacity-100 translate-y-0"
+          }`}
         >
         <a
           href={waHref(

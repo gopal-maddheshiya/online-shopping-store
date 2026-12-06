@@ -80,8 +80,8 @@ export const productReviewsQuery = (productId?: string | null) =>
 
       try {
         // Read from safe public_product_reviews view (omits customer_phone PII)
-        const { data, error } = await (supabase as any)
-          .from("public_product_reviews")
+        const { data, error } = await supabase
+          .from("public_product_reviews" as never)
           .select("id, product_id, customer_name, locality, rating, title, comment, is_verified, is_approved, created_at")
           .eq("product_id", productId)
           .eq("is_approved", true)
@@ -92,8 +92,8 @@ export const productReviewsQuery = (productId?: string | null) =>
         }
 
         // Fallback if migration view isn't created yet: select explicit non-PII columns
-        const { data: fallbackData, error: fallbackErr } = await (supabase as any)
-          .from("product_reviews")
+        const { data: fallbackData, error: fallbackErr } = await supabase
+          .from("product_reviews" as never)
           .select("id, product_id, customer_name, locality, rating, title, comment, is_verified, is_approved, created_at")
           .eq("product_id", productId)
           .eq("is_approved", true)
@@ -130,7 +130,7 @@ export async function submitProductReview(input: SubmitReviewInput): Promise<{ s
       return { success: false, error: "कृपया अपना नाम लिखें" };
     }
 
-    const { error } = await (supabase as any).from("product_reviews").insert({
+    const { error } = await supabase.from("product_reviews" as never).insert({
       product_id: input.productId,
       customer_name: trimmedName,
       customer_phone: input.phone ? input.phone.trim() : null,
@@ -140,14 +140,14 @@ export async function submitProductReview(input: SubmitReviewInput): Promise<{ s
       comment: input.comment ? input.comment.trim() : null,
       is_verified: false,
       is_approved: true,
-    });
+    } as never);
 
     if (error) {
       return { success: false, error: error.message };
     }
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to submit review" };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to submit review" };
   }
 }

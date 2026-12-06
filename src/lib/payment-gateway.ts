@@ -186,6 +186,11 @@ export async function verifyHmacSha256(
 /**
  * 6. Initiate Online Payment Session & Order Tracking on Database
  */
+type SupabaseRpcCaller = (
+  fn: string,
+  args: Record<string, unknown>,
+) => Promise<{ data: unknown; error: { message?: string } | null }>;
+
 export async function recordPaymentAttemptOnServer(params: {
   orderId: string;
   orderNo: string;
@@ -196,7 +201,8 @@ export async function recordPaymentAttemptOnServer(params: {
   metadata?: Record<string, unknown>;
 }): Promise<{ success: boolean; paymentId?: string; error?: string }> {
   try {
-    const { data, error } = await (supabase.rpc as Function)("record_payment_attempt", {
+    const callRpc = supabase.rpc.bind(supabase) as unknown as SupabaseRpcCaller;
+    const { data, error } = await callRpc("record_payment_attempt", {
       p_order_id: params.orderId,
       p_order_no: params.orderNo,
       p_method: params.method,
@@ -285,7 +291,8 @@ export async function claimUpiPaymentOnServer(params: {
   utrRef?: string | undefined;
 }): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data, error } = await (supabase.rpc as Function)("claim_upi_payment_submitted", {
+    const callRpc = supabase.rpc.bind(supabase) as unknown as SupabaseRpcCaller;
+    const { data, error } = await callRpc("claim_upi_payment_submitted", {
       p_order_id: params.orderId,
       p_phone: params.phone,
       p_method: params.method,
@@ -317,7 +324,8 @@ export async function recordPaymentFailureOnServer(params: {
   metadata?: Record<string, unknown>;
 }): Promise<void> {
   try {
-    await (supabase.rpc as Function)("record_payment_failure", {
+    const callRpc = supabase.rpc.bind(supabase) as unknown as SupabaseRpcCaller;
+    await callRpc("record_payment_failure", {
       p_order_id: params.orderId,
       p_gateway_order_id: params.gatewayOrderId || null,
       p_gateway_payment_id: params.gatewayPaymentId || null,

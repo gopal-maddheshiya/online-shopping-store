@@ -74,7 +74,9 @@ export function getCategoryHeadings(fromDb?: CategoryHeading[] | null): Category
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem(HEADINGS_STORAGE_KEY, JSON.stringify(fromDb));
-      } catch {}
+      } catch {
+        // Ignore storage write error
+      }
     }
     return [...fromDb].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   }

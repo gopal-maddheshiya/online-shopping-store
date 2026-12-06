@@ -132,7 +132,7 @@ export function getStoreSchema(settings?: Partial<StoreSettings> | null) {
         {
           "@type": "OfferCatalog",
           name: "Atta, Flour & Grains (आटा व अनाज)",
-          url: `${SITE_URL}/shop?category=atta-flour-grains`,
+          url: `${SITE_URL}/shop?category=atta-flour`,
         },
         {
           "@type": "OfferCatalog",
@@ -287,7 +287,7 @@ export const CORE_FAQ_ITEMS = [
     q_hi: "अपने आर्डर का लाइव स्टेटस कैसे ट्रैक करें?",
     q_en: "How do I track my active order status?",
     a_hi: "वेबसाइट के 'ऑर्डर ट्रैक करें' पेज पर जाकर अपना आर्डर नंबर या मोबाइल नंबर डालें और तुरंत लाइव स्टेटस (कन्फर्म, पैक्ड, डिलीवरी के लिए रवाना) देखें।",
-    a_en: "Visit the Track Order page at https://arun-gopal-traders.vercel.app/track and enter your Order Number or phone number to see live fulfillment updates.",
+    a_en: `Visit the Track Order page at ${SITE_URL}/track and enter your Order Number and Mobile Number to see live fulfillment updates.`,
   },
 ];
 

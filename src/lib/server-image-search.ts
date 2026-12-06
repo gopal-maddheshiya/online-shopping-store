@@ -199,7 +199,17 @@ export async function executeServerImageSearch(rawQuery: string): Promise<Server
 
       if (!imgRes.ok) return;
 
-      const data = (await imgRes.json()) as { results?: any[]; next?: string };
+      const data = (await imgRes.json()) as {
+        results?: Array<{
+          image?: string;
+          url?: string;
+          title?: string;
+          thumbnail?: string;
+          width?: number;
+          height?: number;
+        }>;
+        next?: string;
+      };
       const items = Array.isArray(data.results) ? data.results : [];
 
       for (const it of items) {
@@ -257,7 +267,18 @@ export async function executeServerImageSearch(rawQuery: string): Promise<Server
 
       const wikiRes = await fetch(wikiUrl);
       if (wikiRes.ok) {
-        const wikiData = (await wikiRes.json()) as any;
+        const wikiData = (await wikiRes.json()) as {
+          query?: {
+            pages?: Record<
+              string,
+              {
+                pageid?: number;
+                title?: string;
+                imageinfo?: Array<{ thumburl?: string; url?: string }>;
+              }
+            >;
+          };
+        };
         const pages = wikiData?.query?.pages || {};
 
         for (const pageId of Object.keys(pages)) {
@@ -266,6 +287,7 @@ export async function executeServerImageSearch(rawQuery: string): Promise<Server
           const imgUrl = info?.thumburl || info?.url;
 
           if (
+            page &&
             imgUrl &&
             typeof imgUrl === "string" &&
             imgUrl.startsWith("http") &&
@@ -295,12 +317,33 @@ export async function executeServerImageSearch(rawQuery: string): Promise<Server
 
 /**
  * Official TanStack Start Server Function (RPC).
- * Can be called seamlessly from the client without worrying about API routes or CORS.
+ * Strictly requires Store Admin authentication to prevent abuse as an open scraping proxy.
  */
-export const searchImagesServerFn = createServerFn({ method: "GET" })
-  .validator((d: string) => String(d || ""))
-  .handler(async ({ data: rawQuery }) => {
-    return await executeServerImageSearch(rawQuery);
+export const searchImagesServerFn = createServerFn({ method: "POST" })
+  .validator((d: { query?: string; accessToken?: string } | string) => {
+    if (typeof d === "string") {
+      return { query: d, accessToken: "" };
+    }
+    return {
+      query: String(d?.query || ""),
+      accessToken: String(d?.accessToken || ""),
+    };
+  })
+  .handler(async ({ data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { verifyAdminJwtToken, verifyAdminRequest } = await import(
+      "../integrations/supabase/auth-middleware"
+    );
+
+    let adminAuth = await verifyAdminRequest(getRequest());
+    if (!adminAuth.isAdmin && data.accessToken) {
+      adminAuth = await verifyAdminJwtToken(data.accessToken);
+    }
+    if (!adminAuth.isAdmin) {
+      throw new Error("Unauthorized: Store Admin authentication required");
+    }
+
+    return await executeServerImageSearch(data.query.trim().slice(0, 120));
   });
 
 function isPrivateOrBlockedHostname(hostname: string): boolean {
@@ -461,25 +504,41 @@ export const uploadExternalImageServerFn = createServerFn({ method: "POST" })
 
 /**
  * Standard HTTP REST Route Handler for /api/search/images?q=...
+ * Restricted to authenticated Store Admins (same-origin, no wildcard CORS).
  */
 export async function handleWebImageSearchRoute(request: Request): Promise<Response> {
-  const corsHeaders = {
+  const jsonHeaders = {
     "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
   };
 
-  if (request.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+  if (request.method !== "GET") {
+    return new Response(
+      JSON.stringify({ success: false, total: 0, results: [], error: "Method not allowed" }),
+      { status: 405, headers: jsonHeaders },
+    );
   }
 
   try {
+    const { verifyAdminRequest } = await import("../integrations/supabase/auth-middleware");
+    const adminAuth = await verifyAdminRequest(request);
+    if (!adminAuth.isAdmin) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          total: 0,
+          results: [],
+          error: "Admin authentication required",
+        }),
+        { status: 401, headers: jsonHeaders },
+      );
+    }
+
     const url = new URL(request.url);
-    const query = (url.searchParams.get("q") || "").trim();
+    const query = (url.searchParams.get("q") || "").trim().slice(0, 120);
 
     if (!query) {
       return new Response(JSON.stringify({ success: true, total: 0, results: [] }), {
-        headers: corsHeaders,
+        headers: jsonHeaders,
       });
     }
 
@@ -492,17 +551,17 @@ export async function handleWebImageSearchRoute(request: Request): Promise<Respo
         results,
       }),
       {
-        headers: corsHeaders,
-      }
+        headers: jsonHeaders,
+      },
     );
   } catch (err) {
     console.error("[Server Image Search] Fatal error:", err);
     return new Response(
-      JSON.stringify({ success: false, total: 0, results: [], error: String(err) }),
+      JSON.stringify({ success: false, total: 0, results: [], error: "Image search failed" }),
       {
-        headers: corsHeaders,
+        headers: jsonHeaders,
         status: 500,
-      }
+      },
     );
   }
 }

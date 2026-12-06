@@ -125,9 +125,7 @@ function ProductCardInner({ product }: { product: Product }) {
                 e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
               }
             }}
-            className={`size-full object-contain mx-auto transition-[transform,opacity] duration-200 ease-out group-hover:scale-105 select-none ${
-              imgLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95"
-            }`}
+            className="relative z-10 size-full object-contain mx-auto transition-transform duration-200 ease-out group-hover:scale-105 select-none opacity-100"
           />
 
           {/* Out of Stock Overlay */}

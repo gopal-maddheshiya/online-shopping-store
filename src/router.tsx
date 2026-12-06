@@ -25,7 +25,9 @@ export const getRouter = () => {
       if (dehydrated?.queryClientStateJson) {
         try {
           hydrate(queryClient, JSON.parse(dehydrated.queryClientStateJson));
-        } catch {}
+        } catch {
+          // Ignore invalid dehydrated state
+        }
       }
     },
     scrollRestoration: true,

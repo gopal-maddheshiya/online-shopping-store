@@ -40,16 +40,22 @@ async function getAuthoritativeOrderTotal(
   orderId: string,
   orderNo?: string,
   phone?: string,
+  env?: unknown,
 ): Promise<{ total: number; resolvedOrderId: string } | null> {
-  if (typeof process !== "undefined" && process.env?.["SUPABASE_SERVICE_ROLE_KEY"]) {
+  const normalizedOrderNo = (orderNo || "").trim().toUpperCase();
+
+  if (getEnvVar("SUPABASE_SERVICE_ROLE_KEY", env)) {
     try {
       const { supabaseAdmin } = await import("../integrations/supabase/client.server");
       const { data } = await supabaseAdmin
         .from("orders")
-        .select("id, total")
+        .select("id, order_no, total")
         .eq("id", orderId)
         .maybeSingle();
-      if (data?.id) {
+      if (
+        data?.id &&
+        (!normalizedOrderNo || String(data.order_no || "").toUpperCase() === normalizedOrderNo)
+      ) {
         return { resolvedOrderId: data.id, total: Number(data.total || 0) };
       }
     } catch {
@@ -58,11 +64,11 @@ async function getAuthoritativeOrderTotal(
   }
 
   const cleanPhone = (phone || "").replace(/\D/g, "").slice(-10);
-  if (orderNo && cleanPhone.length === 10) {
+  if (normalizedOrderNo && cleanPhone.length === 10) {
     try {
       const { supabase } = await import("../integrations/supabase/client");
       const { data } = await supabase.rpc("lookup_order", {
-        _order_no: orderNo,
+        _order_no: normalizedOrderNo,
         _phone: cleanPhone,
       });
       if (data && typeof data === "object" && "id" in data) {
@@ -84,7 +90,7 @@ export async function handleCreatePaymentOrder(request: Request, env?: unknown):
   const jsonHeaders = { "Content-Type": "application/json" };
   try {
     const body = (await request.json()) as CreateOrderBody;
-    const { orderId, orderNo, phone, amount } = body;
+    const { orderId, orderNo, phone } = body;
 
     if (!orderId || !orderNo) {
       return new Response(JSON.stringify({ success: false, error: "Invalid order parameters" }), {
@@ -93,8 +99,15 @@ export async function handleCreatePaymentOrder(request: Request, env?: unknown):
       });
     }
 
-    const dbOrder = await getAuthoritativeOrderTotal(orderId, orderNo, phone);
-    const authoritativeAmount = dbOrder ? dbOrder.total : Number(amount || 0);
+    const dbOrder = await getAuthoritativeOrderTotal(orderId, orderNo, phone, env);
+    if (!dbOrder) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unable to verify authoritative order total" }),
+        { status: 404, headers: jsonHeaders },
+      );
+    }
+
+    const authoritativeAmount = dbOrder.total;
 
     if (!authoritativeAmount || authoritativeAmount <= 0) {
       return new Response(JSON.stringify({ success: false, error: "Invalid order total" }), {
@@ -180,8 +193,9 @@ async function syncVerifiedPaymentWithAdmin(params: {
   signature?: string | undefined;
   amount?: number | undefined;
   note?: string | undefined;
+  env?: unknown;
 }): Promise<{ ok: boolean; error?: string }> {
-  if (typeof process === "undefined" || !process.env?.["SUPABASE_SERVICE_ROLE_KEY"]) {
+  if (!getEnvVar("SUPABASE_SERVICE_ROLE_KEY", params.env)) {
     return {
       ok: false,
       error: "Server SUPABASE_SERVICE_ROLE_KEY is required to record verified gateway payments",
@@ -223,7 +237,15 @@ async function syncVerifiedPaymentWithAdmin(params: {
 
     if (params.paymentStatus === "paid") {
       const verifiedAmount = params.amount && params.amount > 0 ? params.amount : orderTotal;
-      const { data: rpcRes, error: rpcErr } = await (supabaseAdmin.rpc as Function)(
+      type RpcConfirmResult = {
+        data: { success?: boolean; error?: string } | null;
+        error: { message?: string } | null;
+      };
+      const callRpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => Promise<RpcConfirmResult>;
+      const { data: rpcRes, error: rpcErr } = await callRpc(
         "verify_and_confirm_payment",
         {
           p_order_id: resolvedOrderId,
@@ -316,6 +338,7 @@ export async function handleVerifyPayment(request: Request, env?: unknown): Prom
       gatewayPaymentId,
       signature,
       amount,
+      env,
     });
 
     if (!syncRes.ok) {
@@ -417,6 +440,7 @@ export async function handlePaymentWebhook(request: Request, env?: unknown): Pro
         signature: webhookSignature,
         amount: amountRupees,
         note: `Webhook confirmed: ${event} (Payment ID: ${gatewayPaymentId || "N/A"})`,
+        env,
       });
       if (!res.ok) {
         return new Response(res.error || "Payment verification sync failed", { status: 400 });
@@ -430,6 +454,7 @@ export async function handlePaymentWebhook(request: Request, env?: unknown): Pro
         gatewayOrderId,
         gatewayPaymentId,
         note: `Webhook confirmed: ${event} (Payment ID: ${gatewayPaymentId || "N/A"})`,
+        env,
       });
     }
 

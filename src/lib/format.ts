@@ -110,6 +110,9 @@ export const PAYMENT_LABEL: Record<string, string> = {
   cod: "Cash on Delivery",
   pay_at_store: "Pay at Store",
   upi: "UPI",
+  qr: "UPI QR Code",
+  card: "Debit / Credit Card",
+  razorpay: "Online Payment (Razorpay)",
   online: "Online Payment",
 };
 

@@ -104,7 +104,23 @@ export function SmartRationModal({
   const [recognizedVoiceItems, setRecognizedVoiceItems] = useState<string[]>([]);
   const [isManualEditing, setIsManualEditing] = useState(false);
 
-  const recognitionRef = useRef<any>(null);
+type SpeechRecognitionInstance = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onstart: (() => void) | null;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript?: string }> & { isFinal: boolean }> }) => void) | null;
+  onerror: ((err: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+};
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
+
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const finalAccumulatorRef = useRef<string>("");
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -115,8 +131,11 @@ export function SmartRationModal({
 
   // Start Voice Recording with zero-duplication accumulator
   const startVoiceRecording = (targetLang?: "hi" | "en") => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionCtor;
+      webkitSpeechRecognition?: SpeechRecognitionCtor;
+    };
+    const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       toast.error(
@@ -157,7 +176,7 @@ export function SmartRationModal({
         playMicTone("start");
       };
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         // Reset silence timer whenever any speech sound is captured
         if (silenceTimerRef.current) {
           clearTimeout(silenceTimerRef.current);
@@ -216,7 +235,7 @@ export function SmartRationModal({
         }, 2300);
       };
 
-      recognition.onerror = (err: any) => {
+      recognition.onerror = (err) => {
         console.warn("Speech recognition error:", err);
         if (err.error === "no-speech") {
           return;
@@ -590,6 +609,8 @@ export function SmartRationModal({
                 <div className="space-y-3">
                   <input
                     ref={cameraInputRef}
+                    id="smart-ration-camera-input"
+                    name="smart_ration_camera_image"
                     type="file"
                     accept="image/*"
                     capture="environment"
@@ -598,6 +619,8 @@ export function SmartRationModal({
                   />
                   <input
                     ref={galleryInputRef}
+                    id="smart-ration-gallery-input"
+                    name="smart_ration_gallery_image"
                     type="file"
                     accept="image/*"
                     onChange={handleFileChange}

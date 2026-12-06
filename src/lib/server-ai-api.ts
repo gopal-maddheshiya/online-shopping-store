@@ -32,15 +32,49 @@ const ALLOWED_ACTIONS = new Set<AiAction>([
   "admin_autocomplete",
 ]);
 
-// Lightweight per-IP sliding window rate limiter for public AI actions
+// Bounded per-IP sliding window + global unauthenticated burst ceiling for public AI actions
 const publicRateMap = new Map<string, { count: number; resetAt: number }>();
 const PUBLIC_RATE_LIMIT = 20;
 const PUBLIC_WINDOW_MS = 60 * 1000;
+const MAX_PUBLIC_RATE_MAP_SIZE = 2000;
+const GLOBAL_PUBLIC_RATE_LIMIT = 150;
+let globalPublicWindow = { count: 0, resetAt: 0 };
+
+function getClientIpKey(request: Request): string {
+  const vercelIp = request.headers.get("x-vercel-forwarded-for") || "";
+  if (vercelIp.trim()) {
+    return (vercelIp.split(",")[0] || "local").trim();
+  }
+  const realIp = request.headers.get("x-real-ip") || "";
+  if (realIp.trim()) {
+    return realIp.trim();
+  }
+  const forwarded = request.headers.get("x-forwarded-for") || "";
+  return (forwarded.split(",")[0] || "local").trim();
+}
 
 function checkPublicRateLimit(request: Request): boolean {
-  const forwarded = request.headers.get("x-forwarded-for") || "";
-  const ip = (forwarded.split(",")[0] || request.headers.get("x-real-ip") || "local").trim();
   const now = Date.now();
+
+  if (now > globalPublicWindow.resetAt) {
+    globalPublicWindow = { count: 1, resetAt: now + PUBLIC_WINDOW_MS };
+  } else {
+    if (globalPublicWindow.count >= GLOBAL_PUBLIC_RATE_LIMIT) {
+      return false;
+    }
+    globalPublicWindow.count += 1;
+  }
+
+  if (publicRateMap.size >= MAX_PUBLIC_RATE_MAP_SIZE) {
+    for (const [k, v] of publicRateMap.entries()) {
+      if (now > v.resetAt) publicRateMap.delete(k);
+    }
+    if (publicRateMap.size >= MAX_PUBLIC_RATE_MAP_SIZE) {
+      publicRateMap.clear();
+    }
+  }
+
+  const ip = getClientIpKey(request);
   const entry = publicRateMap.get(ip);
 
   if (!entry || now > entry.resetAt) {
@@ -120,7 +154,14 @@ export async function handleGeminiProxyRoute(request: Request, env?: unknown): P
       );
     }
 
-    const payload = { ...(body.requestBody || {}) };
+    if (!body || typeof body.requestBody !== "object" || Array.isArray(body.requestBody) || body.requestBody === null) {
+      return new Response(JSON.stringify({ success: false, error: "Invalid requestBody payload" }), {
+        status: 400,
+        headers: jsonHeaders,
+      });
+    }
+
+    const payload = { ...body.requestBody };
     if (payload["generation_config"] && !payload["generationConfig"]) {
       payload["generationConfig"] = payload["generation_config"];
       delete payload["generation_config"];
@@ -176,8 +217,9 @@ export async function handleGeminiProxyRoute(request: Request, env?: unknown): P
       }
     }
 
+    console.warn("[Gemini Proxy] Upstream failed:", lastStatus, lastError);
     return new Response(
-      JSON.stringify({ success: false, error: lastError, status: lastStatus }),
+      JSON.stringify({ success: false, error: "AI service temporarily unavailable", status: lastStatus }),
       { status: 502, headers: jsonHeaders },
     );
   } catch (err) {
@@ -185,7 +227,7 @@ export async function handleGeminiProxyRoute(request: Request, env?: unknown): P
     return new Response(
       JSON.stringify({
         success: false,
-        error: err instanceof Error ? err.message : "Internal AI proxy error",
+        error: "Internal AI proxy error",
       }),
       { status: 500, headers: jsonHeaders },
     );

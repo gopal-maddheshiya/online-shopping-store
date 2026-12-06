@@ -15,9 +15,20 @@
 --      guard generate_invoice_for_order, harden product_reviews + hide customer_phone via public_product_reviews view
 -- ====================================================================
 
--- 1. REMOVE PASSWORD RESET BACKDOOR
-REVOKE ALL ON FUNCTION public.dev_reset_password(text, text, text) FROM PUBLIC, anon, authenticated;
-DROP FUNCTION IF EXISTS public.dev_reset_password(text, text, text);
+-- 1. REMOVE PASSWORD RESET BACKDOOR (safe if function does not exist)
+DO $$
+DECLARE
+  _fn record;
+BEGIN
+  FOR _fn IN
+    SELECT p.oid::regprocedure AS fn_sig
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'dev_reset_password'
+  LOOP
+    EXECUTE format('DROP FUNCTION IF EXISTS %s', _fn.fn_sig);
+  END LOOP;
+END $$;
 
 -- 2. UNIFIED STORE ADMIN CHECK & ROLE LOCKDOWN
 CREATE OR REPLACE FUNCTION public.is_store_admin()
@@ -174,10 +185,12 @@ GRANT SELECT ON public.store_settings TO anon, authenticated;
 GRANT INSERT, UPDATE ON public.store_settings TO authenticated;
 GRANT ALL ON public.store_settings TO service_role;
 
+DROP POLICY IF EXISTS "settings_public_read" ON public.store_settings;
 CREATE POLICY "settings_public_read" ON public.store_settings
   FOR SELECT TO anon, authenticated
   USING (true);
 
+DROP POLICY IF EXISTS "settings_admin_write" ON public.store_settings;
 CREATE POLICY "settings_admin_write" ON public.store_settings
   FOR ALL TO authenticated
   USING (public.is_store_admin())
@@ -249,6 +262,9 @@ DROP POLICY IF EXISTS "categories_select_all" ON public.categories;
 DROP POLICY IF EXISTS "categories admin write" ON public.categories;
 DROP POLICY IF EXISTS "categories public read" ON public.categories;
 
+DROP POLICY IF EXISTS "categories_admin_insert" ON public.categories;
+DROP POLICY IF EXISTS "categories_admin_update" ON public.categories;
+DROP POLICY IF EXISTS "categories_admin_delete" ON public.categories;
 CREATE POLICY "categories_select_all" ON public.categories
   FOR SELECT TO anon, authenticated
   USING (true);
@@ -270,6 +286,9 @@ DROP POLICY IF EXISTS "products_select_all" ON public.products;
 DROP POLICY IF EXISTS "products admin write" ON public.products;
 DROP POLICY IF EXISTS "products public read" ON public.products;
 
+DROP POLICY IF EXISTS "products_admin_insert" ON public.products;
+DROP POLICY IF EXISTS "products_admin_update" ON public.products;
+DROP POLICY IF EXISTS "products_admin_delete" ON public.products;
 CREATE POLICY "products_select_all" ON public.products
   FOR SELECT TO anon, authenticated
   USING (true);
@@ -291,6 +310,9 @@ DROP POLICY IF EXISTS "product_variants_select_all" ON public.product_variants;
 DROP POLICY IF EXISTS "variants admin write" ON public.product_variants;
 DROP POLICY IF EXISTS "variants public read" ON public.product_variants;
 
+DROP POLICY IF EXISTS "product_variants_admin_insert" ON public.product_variants;
+DROP POLICY IF EXISTS "product_variants_admin_update" ON public.product_variants;
+DROP POLICY IF EXISTS "product_variants_admin_delete" ON public.product_variants;
 CREATE POLICY "product_variants_select_all" ON public.product_variants
   FOR SELECT TO anon, authenticated
   USING (true);
@@ -307,6 +329,8 @@ CREATE POLICY "product_variants_admin_delete" ON public.product_variants
 
 DROP POLICY IF EXISTS "coupons public read" ON public.coupons;
 DROP POLICY IF EXISTS "coupons admin" ON public.coupons;
+DROP POLICY IF EXISTS "coupons_public_read_active" ON public.coupons;
+DROP POLICY IF EXISTS "coupons_admin_write" ON public.coupons;
 CREATE POLICY "coupons_public_read_active" ON public.coupons
   FOR SELECT TO anon, authenticated
   USING (is_active = true OR public.is_store_admin());
@@ -368,6 +392,7 @@ ALTER TABLE public.product_variants ADD CONSTRAINT variants_price_nonneg CHECK (
 DROP POLICY IF EXISTS "orders_insert_policy" ON public.orders;
 DROP POLICY IF EXISTS "place order auth" ON public.orders;
 DROP POLICY IF EXISTS "place order guest" ON public.orders;
+DROP POLICY IF EXISTS "orders_admin_insert" ON public.orders;
 REVOKE INSERT, UPDATE, DELETE ON public.orders FROM anon;
 CREATE POLICY "orders_admin_insert" ON public.orders
   FOR INSERT TO authenticated
@@ -388,6 +413,7 @@ CREATE POLICY "admin update orders" ON public.orders
 DROP POLICY IF EXISTS "order_items_insert_policy" ON public.order_items;
 DROP POLICY IF EXISTS "order items insert auth" ON public.order_items;
 DROP POLICY IF EXISTS "order items insert guest" ON public.order_items;
+DROP POLICY IF EXISTS "order_items_admin_insert" ON public.order_items;
 REVOKE INSERT, UPDATE, DELETE ON public.order_items FROM anon;
 CREATE POLICY "order_items_admin_insert" ON public.order_items
   FOR INSERT TO authenticated
@@ -407,6 +433,7 @@ CREATE POLICY "order_items_select_policy" ON public.order_items
 
 DROP POLICY IF EXISTS "order_events_insert_policy" ON public.order_events;
 DROP POLICY IF EXISTS "order events insert" ON public.order_events;
+DROP POLICY IF EXISTS "order_events_admin_insert" ON public.order_events;
 REVOKE INSERT, UPDATE, DELETE ON public.order_events FROM anon;
 CREATE POLICY "order_events_admin_insert" ON public.order_events
   FOR INSERT TO authenticated
@@ -428,6 +455,7 @@ REVOKE INSERT, UPDATE, DELETE ON public.order_payments FROM anon, authenticated;
 DROP POLICY IF EXISTS "order_payments read" ON public.order_payments;
 DROP POLICY IF EXISTS "order_payments insert" ON public.order_payments;
 DROP POLICY IF EXISTS "order_payments update" ON public.order_payments;
+DROP POLICY IF EXISTS "order_payments_read_restricted" ON public.order_payments;
 
 CREATE POLICY "order_payments_read_restricted" ON public.order_payments
   FOR SELECT TO authenticated
@@ -1199,9 +1227,6 @@ GRANT EXECUTE ON FUNCTION public.admin_update_payment_and_refund(uuid, text, num
 
 -- 9. LOCK PAYMENT GATEWAY RPCs + SAFE CUSTOMER UPI CLAIM + ATOMIC CANCEL
 -- verify_and_confirm_payment may ONLY execute under trusted server service_role after HMAC check
-REVOKE ALL ON FUNCTION public.verify_and_confirm_payment(uuid, text, text, text, numeric, text, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.verify_and_confirm_payment(uuid, text, text, text, numeric, text, jsonb) TO service_role;
-
 DROP FUNCTION IF EXISTS public.verify_and_confirm_payment(uuid, text, text, text, numeric, text, jsonb);
 CREATE OR REPLACE FUNCTION public.verify_and_confirm_payment(
   p_order_id uuid,
@@ -1860,6 +1885,8 @@ GRANT EXECUTE ON FUNCTION public.get_customer_orders(text, uuid) TO authenticate
 DROP POLICY IF EXISTS "Admin manage reviews" ON public.product_reviews;
 DROP POLICY IF EXISTS "Public read approved reviews" ON public.product_reviews;
 DROP POLICY IF EXISTS "Public insert reviews" ON public.product_reviews;
+DROP POLICY IF EXISTS "reviews_admin_all" ON public.product_reviews;
+DROP POLICY IF EXISTS "reviews_public_insert" ON public.product_reviews;
 
 -- Only admins can select raw product_reviews (which contains customer_phone); customers use public_product_reviews view
 CREATE POLICY "reviews_admin_all" ON public.product_reviews

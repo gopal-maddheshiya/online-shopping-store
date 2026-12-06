@@ -39,8 +39,8 @@ import { getProductSchema, getBreadcrumbSchema, LOCAL_GEO_META, PUBLIC_ROBOTS_ME
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params, context }) => {
     const product = await context.queryClient.ensureQueryData(productQuery(params.slug));
-    void context.queryClient.ensureQueryData(productsQuery());
-    void context.queryClient.ensureQueryData(settingsQuery);
+    void context.queryClient.ensureQueryData(productsQuery()).catch(() => {});
+    void context.queryClient.ensureQueryData(settingsQuery).catch(() => {});
     return { product };
   },
   head: ({ loaderData, params }) => {
@@ -257,8 +257,12 @@ function ProductPage() {
         // User cancelled share
       }
     } else {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success(lang === "hi" ? "लिंक कॉपी हो गया!" : "Link copied to clipboard!");
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success(lang === "hi" ? "लिंक कॉपी हो गया!" : "Link copied to clipboard!");
+      } catch {
+        toast.info(window.location.href);
+      }
     }
   };
 

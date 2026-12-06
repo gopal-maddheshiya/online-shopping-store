@@ -146,8 +146,8 @@ export function ProductSliderShelf({
         {/* Flipkart Style Clean Arrow Button */}
         {linkTo && (
           <Link
-            to={linkTo as any}
-            search={linkSearch as any}
+            to={linkTo as never}
+            search={linkSearch as never}
             aria-label={lang === "hi" ? `${title} - सभी देखें` : `View all ${title}`}
             className="flex size-7 sm:size-8 items-center justify-center rounded-full bg-white hover:bg-[#145A45] text-[#18221D] hover:text-white border border-[#D5E4D9] hover:border-[#145A45] shadow-2xs hover:shadow-xs transition-all shrink-0 active:scale-90 cursor-pointer"
           >

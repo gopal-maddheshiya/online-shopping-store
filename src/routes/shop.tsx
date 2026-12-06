@@ -167,32 +167,21 @@ function RailCategoryThumbnail({
   name: string;
 }) {
   const src = getCategoryThumbnail(category);
-  const [loaded, setLoaded] = useState(() => isImageLoaded(src));
 
   return (
     <img
-      ref={(el) => {
-        if (el && el.complete && el.naturalWidth > 0 && !loaded) {
-          markImageLoaded(src);
-          setLoaded(true);
-        }
-      }}
       src={src}
       alt={name}
       width={56}
       height={56}
-      loading="lazy"
       decoding="async"
       onLoad={() => {
         markImageLoaded(src);
-        setLoaded(true);
       }}
       onError={(e) => {
         e.currentTarget.src = "/agt-icon.png";
       }}
-      className={`size-full object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.10)] transition-opacity duration-200 ${
-        loaded ? "opacity-100" : "opacity-0"
-      }`}
+      className="size-full object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.10)] opacity-100"
     />
   );
 }
@@ -327,10 +316,11 @@ function Shop() {
   const activeCategory = useMemo(() => {
     const raw = search.category;
     if (!raw) return undefined;
-    const target = LEGACY_CATEGORY_REDIRECTS[raw] || raw;
-    return allCategories.find(
-      (c) => c.slug === target || c.id === target || c.slug === raw || c.id === raw,
-    );
+    const direct = allCategories.find((c) => c.slug === raw || c.id === raw);
+    if (direct) return direct;
+    const target = LEGACY_CATEGORY_REDIRECTS[raw];
+    if (!target) return undefined;
+    return allCategories.find((c) => c.slug === target || c.id === target);
   }, [allCategories, search.category]);
 
   const subs = useMemo(
@@ -586,22 +576,38 @@ function Shop() {
                 </SheetContent>
               </Sheet>
 
-              <Select
-                value={search.sort ?? "relevance"}
-                onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
-              >
-                <SelectTrigger className="h-8.5 min-w-[170px] rounded-lg border-[#E4DFD5] bg-white text-xs font-semibold text-[#16201A] shadow-2xs">
-                  <ArrowUpDown className="mr-1.5 size-3.5 text-[#145A45] shrink-0" />
-                  <SelectValue placeholder="Sort by" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="relevance">{t.sortRelevance}</SelectItem>
-                  <SelectItem value="price-asc">{t.sortPriceLowToHigh}</SelectItem>
-                  <SelectItem value="price-desc">{t.sortPriceHighToLow}</SelectItem>
-                  <SelectItem value="discount">{t.sortHighestDiscount}</SelectItem>
-                  <SelectItem value="popular">{t.sortBestSelling}</SelectItem>
-                </SelectContent>
-              </Select>
+              {(() => {
+                const sortVal = search.sort ?? "relevance";
+                const sortLabel =
+                  sortVal === "price-asc"
+                    ? t.sortPriceLowToHigh
+                    : sortVal === "price-desc"
+                      ? t.sortPriceHighToLow
+                      : sortVal === "discount"
+                        ? t.sortHighestDiscount
+                        : sortVal === "popular"
+                          ? t.sortBestSelling
+                          : t.sortRelevance;
+                return (
+                  <Select
+                    name="shop_sort_desktop"
+                    value={sortVal}
+                    onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
+                  >
+                    <SelectTrigger className="h-8.5 min-w-[170px] rounded-lg border-[#E4DFD5] bg-white text-xs font-semibold text-[#16201A] shadow-2xs">
+                      <ArrowUpDown className="mr-1.5 size-3.5 text-[#145A45] shrink-0" />
+                      <SelectValue placeholder="Sort by">{sortLabel}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="relevance">{t.sortRelevance}</SelectItem>
+                      <SelectItem value="price-asc">{t.sortPriceLowToHigh}</SelectItem>
+                      <SelectItem value="price-desc">{t.sortPriceHighToLow}</SelectItem>
+                      <SelectItem value="discount">{t.sortHighestDiscount}</SelectItem>
+                      <SelectItem value="popular">{t.sortBestSelling}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                );
+              })()}
             </div>
           </div>
 
@@ -628,24 +634,40 @@ function Shop() {
               </SheetContent>
             </Sheet>
 
-            <Select
-              value={search.sort ?? "relevance"}
-              onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
-            >
-              <SelectTrigger className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] bg-white text-xs font-bold text-[#16201A] shadow-2xs gap-1 justify-between px-3">
-                <div className="flex items-center gap-1.5 min-w-0 truncate">
-                  <ArrowUpDown className="size-3.5 text-[#145A45] shrink-0" />
-                  <SelectValue placeholder="Sort by" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="relevance">{t.sortRelevance}</SelectItem>
-                <SelectItem value="price-asc">{t.sortPriceLowToHigh}</SelectItem>
-                <SelectItem value="price-desc">{t.sortPriceHighToLow}</SelectItem>
-                <SelectItem value="discount">{t.sortHighestDiscount}</SelectItem>
-                <SelectItem value="popular">{t.sortBestSelling}</SelectItem>
-              </SelectContent>
-            </Select>
+            {(() => {
+              const sortVal = search.sort ?? "relevance";
+              const sortLabel =
+                sortVal === "price-asc"
+                  ? t.sortPriceLowToHigh
+                  : sortVal === "price-desc"
+                    ? t.sortPriceHighToLow
+                    : sortVal === "discount"
+                      ? t.sortHighestDiscount
+                      : sortVal === "popular"
+                        ? t.sortBestSelling
+                        : t.sortRelevance;
+              return (
+                <Select
+                  name="shop_sort_mobile"
+                  value={sortVal}
+                  onValueChange={(v) => update({ sort: v as ShopSearch["sort"] })}
+                >
+                  <SelectTrigger className="flex-1 h-8.5 rounded-xl border-[#E4DFD5] bg-white text-xs font-bold text-[#16201A] shadow-2xs gap-1 justify-between px-3">
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                      <ArrowUpDown className="size-3.5 text-[#145A45] shrink-0" />
+                      <SelectValue placeholder="Sort by">{sortLabel}</SelectValue>
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="relevance">{t.sortRelevance}</SelectItem>
+                    <SelectItem value="price-asc">{t.sortPriceLowToHigh}</SelectItem>
+                    <SelectItem value="price-desc">{t.sortPriceHighToLow}</SelectItem>
+                    <SelectItem value="discount">{t.sortHighestDiscount}</SelectItem>
+                    <SelectItem value="popular">{t.sortBestSelling}</SelectItem>
+                  </SelectContent>
+                </Select>
+              );
+            })()}
           </div>
         </div>
 

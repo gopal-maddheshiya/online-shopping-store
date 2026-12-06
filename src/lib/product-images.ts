@@ -173,7 +173,9 @@ export function getProductImages(product?: {
               });
               return;
             }
-          } catch {}
+          } catch {
+            // Fall back to plain URL string
+          }
         }
 
         // Plain image URL string

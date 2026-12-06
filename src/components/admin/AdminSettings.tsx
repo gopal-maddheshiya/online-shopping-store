@@ -1193,10 +1193,17 @@ export function AdminSettings({ settings, onRefresh }: AdminSettingsProps) {
                   नया ऑर्डर आते ही आपके या स्टाफ के Telegram फोन पर तुरंत घंटी और पूरा ऑर्डर विवरण पहुंचेगा (100% फ्री &amp; लाइफटाइम)।
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold w-fit">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                Active &amp; Connected
-              </span>
+              {telegramBotToken.trim() && telegramChatId.trim() ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold w-fit">
+                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Active &amp; Connected
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold w-fit">
+                  <span className="size-2 rounded-full bg-amber-500" />
+                  Setup Required
+                </span>
+              )}
             </div>
 
             <div className="rounded-2xl bg-[#FAF8F2] border border-[#E8E4DA] p-4 text-xs text-[#1F2924] space-y-2">

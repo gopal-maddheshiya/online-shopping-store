@@ -60,6 +60,12 @@ export function mergeOrderWithOverrides(order: Order): Order {
   const override = overrides[order.id];
   if (!override) return order;
 
+  const overrideTime = override.updated_at ? new Date(override.updated_at).getTime() : 0;
+  const dbTime = order.updated_at ? new Date(order.updated_at).getTime() : 0;
+  if (overrideTime < dbTime) {
+    return order;
+  }
+
   return {
     ...order,
     ...(override.status ? { status: override.status } : {}),
@@ -201,20 +207,10 @@ export interface CancelOrderParams {
 export async function cancelOrderAsCustomer(
   params: CancelOrderParams
 ): Promise<{ success: boolean; error?: string }> {
-  const { orderId, orderNo, customerPhone, reason, items } = params;
-
-  // 1. Optimistically save status locally so customer sees immediate change
-  saveLocalStatusOverride(orderId, "cancelled", `Cancelled by customer: ${reason}`);
-
-  // 2. Broadcast in realtime to sync all screens & admin
-  broadcastOrderSync({
-    orderId,
-    orderNo,
-    status: "cancelled",
-  });
+  const { orderId, orderNo, customerPhone, reason } = params;
 
   try {
-    // 3. Primary: Stored Procedure
+    // Primary & authoritative server-side cancellation via SECURITY DEFINER RPC
     const { data: rpcData, error: rpcError } = await supabase.rpc(
       "customer_cancel_order" as never,
       {
@@ -227,6 +223,12 @@ export async function cancelOrderAsCustomer(
     if (!rpcError && rpcData && typeof rpcData === "object") {
       const res = rpcData as { success?: boolean; error?: string };
       if (res.success) {
+        saveLocalStatusOverride(orderId, "cancelled", `Cancelled by customer: ${reason}`);
+        broadcastOrderSync({
+          orderId,
+          orderNo,
+          status: "cancelled",
+        });
         void notifyStoreOfCancellation(orderNo, customerPhone, reason);
         return { success: true };
       } else if (res.error) {
@@ -234,52 +236,9 @@ export async function cancelOrderAsCustomer(
       }
     }
 
-    // 4. Fallback if RPC is not yet created in Supabase:
-    const { error: directErr } = await supabase
-      .from("orders")
-      .update({
-        status: "cancelled" as never,
-        notes: `Cancelled by customer: ${reason}` as never,
-        updated_at: new Date().toISOString() as never,
-      } as never)
-      .eq("id", orderId);
-
-    if (!directErr) {
-      await supabase.from("order_events").insert({
-        order_id: orderId,
-        status: "cancelled",
-        note: `Cancelled by customer: ${reason}`,
-      } as never);
-
-      if (items && items.length > 0) {
-        for (const item of items) {
-          if (item.variant_id) {
-            try {
-              const { data: v } = await supabase
-                .from("product_variants")
-                .select("stock")
-                .eq("id", item.variant_id)
-                .maybeSingle();
-              if (v) {
-                await supabase
-                  .from("product_variants")
-                  .update({ stock: (v.stock ?? 0) + item.qty } as never)
-                  .eq("id", item.variant_id);
-              }
-            } catch {
-              // Non-blocking stock restore
-            }
-          }
-        }
-      }
-
-      void notifyStoreOfCancellation(orderNo, customerPhone, reason);
-      return { success: true };
-    }
-
     return {
       success: false,
-      error: rpcError?.message || directErr?.message || "Failed to cancel order",
+      error: rpcError?.message || "Failed to cancel order",
     };
   } catch (err: unknown) {
     console.error("[cancelOrderAsCustomer] Error:", err);
@@ -292,11 +251,18 @@ export async function cancelOrderAsCustomer(
 
 async function notifyStoreOfCancellation(orderNo: string, customerPhone?: string, reason?: string) {
   try {
-    const alertText = `❌ *ऑर्डर रद्द किया गया • अरुण गोपाल ट्रेडर्स*\n━━━━━━━━━━━━━━━━━━━━━━━━\n📦 *ऑर्डर नंबर:* #${orderNo}\n📞 *ग्राहक फोन:* +91 ${customerPhone ? customerPhone.slice(-10) : "N/A"}\n⚠️ *कारण:* ${reason || "ग्राहक द्वारा रद्द किया गया"}\nℹ️ *कृपया यह ऑर्डर पैक या डिस्पैच न करें!*`;
+    const cleanPhone = (customerPhone || "").replace(/\D/g, "").slice(-10);
+    if (!orderNo.trim() || cleanPhone.length !== 10) return;
+
     await fetch("/api/notify/telegram", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: alertText }),
+      body: JSON.stringify({
+        action: "order_cancelled",
+        orderNo: orderNo.trim(),
+        phone: cleanPhone,
+        reason: reason?.trim().slice(0, 300),
+      }),
     });
   } catch {
     // Non-blocking
@@ -407,45 +373,96 @@ export function subscribeToOrderRealtime(
 
 
 
+const TRACK_PREFILL_KEY = "agt.track_prefill";
+const TRACK_PREFILL_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * Temporarily stores orderNo + phone in tab-scoped sessionStorage so navigation
+ * to /track does not expose customer phone numbers in URL query strings.
+ */
+export function saveTrackOrderPrefill(orderNo: string, phone: string) {
+  try {
+    if (typeof window === "undefined") return;
+    const cleanOrderNo = orderNo.trim().toUpperCase();
+    const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+    if (!cleanOrderNo || cleanPhone.length !== 10) return;
+
+    window.sessionStorage.setItem(
+      TRACK_PREFILL_KEY,
+      JSON.stringify({ orderNo: cleanOrderNo, phone: cleanPhone, ts: Date.now() }),
+    );
+  } catch {
+    // Non-blocking
+  }
+}
+
+export function consumeTrackOrderPrefill(expectedOrderNo?: string): { orderNo: string; phone: string } | null {
+  try {
+    if (typeof window === "undefined") return null;
+    const raw = window.sessionStorage.getItem(TRACK_PREFILL_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as { orderNo?: string; phone?: string; ts?: number };
+    const cleanOrderNo = (parsed.orderNo || "").trim().toUpperCase();
+    const cleanPhone = (parsed.phone || "").replace(/\D/g, "").slice(-10);
+    const isFresh = typeof parsed.ts === "number" && Date.now() - parsed.ts <= TRACK_PREFILL_TTL_MS;
+
+    if (!isFresh || !cleanOrderNo || cleanPhone.length !== 10) {
+      window.sessionStorage.removeItem(TRACK_PREFILL_KEY);
+      return null;
+    }
+    if (expectedOrderNo && expectedOrderNo.trim().toUpperCase() !== cleanOrderNo) return null;
+
+    window.sessionStorage.removeItem(TRACK_PREFILL_KEY);
+    return { orderNo: cleanOrderNo, phone: cleanPhone };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Clears locally cached customer phone and order metadata on explicit sign-out
+ * to avoid leaving PII behind on shared browsers/devices.
+ */
+export function clearLocalOrderPiiCache() {
+  try {
+    if (typeof window === "undefined") return;
+    window.sessionStorage.removeItem(TRACK_PREFILL_KEY);
+    window.localStorage.removeItem("agt.last_phone");
+    window.localStorage.removeItem(STATUS_CACHE_KEY);
+    window.localStorage.removeItem(PLACED_ORDERS_REGISTRY_KEY);
+  } catch {
+    // Non-blocking
+  }
+}
+
 /**
  * Secure lookup of order for customer tracking
- * Requires matching both Order Number and 10-digit customer Phone Number
+ * Requires matching both Order Number and exact 10-digit customer Phone Number via RPC
  */
 export async function fetchOrderForTracking(
   orderNo: string,
   phone: string
 ): Promise<{ order: Order | null; error?: string }> {
-  if (!orderNo.trim() || !phone.trim()) {
-    return { order: null, error: "Order number and phone number are required" };
-  }
-
   const cleanOrderNo = orderNo.trim().toUpperCase();
   const cleanPhone = phone.replace(/\D/g, "").slice(-10);
 
+  if (cleanOrderNo.length < 3 || cleanPhone.length !== 10) {
+    return { order: null, error: "Valid Order number and 10-digit phone number are required" };
+  }
+
   try {
-    // 1. Try secure stored procedure first
     const { data: rpcData, error: rpcError } = await supabase.rpc("lookup_order" as never, {
       _order_no: cleanOrderNo,
       _phone: cleanPhone,
     } as never);
 
-    if (!rpcError && rpcData && typeof rpcData === "object" && "id" in rpcData) {
-      return { order: rpcData as unknown as Order };
+    if (rpcError) throw rpcError;
+    if (!rpcData || typeof rpcData !== "object" || !("id" in rpcData)) {
+      return { order: null, error: "Order not found" };
     }
 
-    // 2. Direct query fallback
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*, order_items(*), order_events(*)")
-      .ilike("order_no", cleanOrderNo)
-      .ilike("customer_phone", `%${cleanPhone}%`)
-      .order("created_at", { ascending: false })
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) return { order: null, error: "Order not found" };
-
-    return { order: mergeOrderWithOverrides(data as unknown as Order) };
+    return { order: mergeOrderWithOverrides(rpcData as unknown as Order) };
   } catch (err: unknown) {
     return {
       order: null,
@@ -474,7 +491,7 @@ export async function fetchCustomerOrderList(
         } as never
       );
 
-      if (!rpcErr && Array.isArray(rpcData) && (rpcData as unknown[]).length > 0) {
+      if (!rpcErr && Array.isArray(rpcData)) {
         return (rpcData as unknown as Order[]).map(mergeOrderWithOverrides);
       }
     }

@@ -111,7 +111,7 @@ export type StoreSettings = {
   hero4_image_url?: string | null;
   telegram_bot_token?: string | null;
   telegram_chat_id?: string | null;
-  category_headings?: any[] | null;
+  category_headings?: unknown[] | null;
 };
 
 export type OrderItem = {
@@ -265,6 +265,36 @@ export async function withTimeout<T>(
   });
 }
 
+/** On SSR failures reject so Promise.allSettled doesn't dehydrate empty [] into client cache; in browser use localStorage fallback. */
+async function withClientFallback<T>(
+  promise: Promise<T>,
+  ms: number,
+  getFallback: () => T,
+): Promise<T> {
+  const timedOut = Symbol("timeout");
+  let timer: NodeJS.Timeout | undefined;
+  const timeoutPromise = new Promise<typeof timedOut>((resolve) => {
+    timer = setTimeout(() => resolve(timedOut), ms);
+  });
+  try {
+    const res = await Promise.race([promise, timeoutPromise]);
+    if (timer) clearTimeout(timer);
+    if (res === timedOut) {
+      if (typeof window === "undefined") {
+        throw new Error("SSR query timeout");
+      }
+      return getFallback();
+    }
+    return res;
+  } catch (err) {
+    if (timer) clearTimeout(timer);
+    if (typeof window === "undefined") {
+      throw err instanceof Error ? err : new Error("SSR query failed");
+    }
+    return getFallback();
+  }
+}
+
 const CACHED_SETTINGS_KEY = "agt.cached_settings_v3";
 const CACHED_CATEGORIES_KEY = "agt.cached_categories_v3";
 const CACHED_FEATURED_PRODUCTS_KEY = "agt.cached_featured_products_v3";
@@ -279,7 +309,9 @@ if (typeof window !== "undefined") {
     localStorage.removeItem("agt.cached_categories_v2");
     localStorage.removeItem("agt.cached_settings_v2");
     localStorage.removeItem("agt.cached_coupons_v1");
-  } catch {}
+  } catch {
+    // Ignore storage clear failure
+  }
 }
 
 function getCachedCouponsFallback(): Coupon[] {
@@ -290,7 +322,9 @@ function getCachedCouponsFallback(): Coupon[] {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) return parsed;
       }
-    } catch {}
+    } catch {
+      // Ignore invalid cached JSON
+    }
   }
   return [];
 }
@@ -300,7 +334,9 @@ function getCachedSettingsFallback(): StoreSettings {
     try {
       const raw = localStorage.getItem(CACHED_SETTINGS_KEY);
       if (raw) return JSON.parse(raw);
-    } catch {}
+    } catch {
+      // Ignore invalid cached JSON
+    }
   }
   return DEFAULT_STORE_SETTINGS;
 }
@@ -313,7 +349,9 @@ function getCachedCategoriesFallback(): Category[] {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch {}
+    } catch {
+      // Ignore invalid cached JSON
+    }
   }
   return [];
 }
@@ -326,7 +364,9 @@ function getCachedFeaturedProductsFallback(limit: number = 12): Product[] {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, limit);
       }
-    } catch {}
+    } catch {
+      // Ignore invalid cached JSON
+    }
   }
   return [];
 }
@@ -339,7 +379,9 @@ function getCachedProductsFallback(): Product[] {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch {}
+    } catch {
+      // Ignore invalid cached JSON
+    }
   }
   return [];
 }
@@ -390,56 +432,57 @@ const PUBLIC_STORE_SETTINGS_COLUMNS = [
 export const settingsQuery = queryOptions({
   queryKey: ["store-settings"],
   queryFn: async (): Promise<StoreSettings> => {
-    return withTimeout(
+    return withClientFallback(
       (async () => {
-        try {
-          let raw: StoreSettings | null = null;
-          const { data: rpcData, error: rpcErr } = await (supabase.rpc as Function)(
-            "get_public_store_settings",
-          );
-          if (!rpcErr && rpcData && typeof rpcData === "object") {
-            raw = rpcData as StoreSettings;
-          } else {
-            const { data, error } = await supabase
-              .from("store_settings")
-              .select(PUBLIC_STORE_SETTINGS_COLUMNS)
-              .eq("id", 1)
-              .single();
-            if (error || !data) return getCachedSettingsFallback();
-            raw = data as unknown as StoreSettings;
-          }
-
-          if (!raw) return getCachedSettingsFallback();
-          const isOldPhone = !raw.phone || raw.phone.includes("9621617360");
-          const isOldWhatsApp = !raw.whatsapp || raw.whatsapp.includes("9621617360");
-          const isOldEmail = !raw.email || raw.email.includes("ashokmaddheshiya51");
-
-          const finalSettings: StoreSettings = {
-            ...raw,
-            phone: isOldPhone ? "+91 6388354988" : raw.phone,
-            whatsapp: isOldWhatsApp ? "916388354988" : raw.whatsapp,
-            email: isOldEmail ? "gopalmaddheshiya138@gmail.com" : raw.email,
-            telegram_bot_token: null,
-            telegram_chat_id: null,
-            bank_account_number: null,
-            bank_ifsc: null,
-            bank_account_holder: null,
-            bank_name: null,
-          };
-
-          if (typeof window !== "undefined") {
-            try {
-              localStorage.setItem(CACHED_SETTINGS_KEY, JSON.stringify(finalSettings));
-            } catch {}
-          }
-
-          return finalSettings;
-        } catch {
-          return getCachedSettingsFallback();
+        let raw: StoreSettings | null = null;
+        const callPublicSettingsRpc = supabase.rpc.bind(supabase) as unknown as (
+          fn: string,
+        ) => Promise<{ data: unknown; error: unknown }>;
+        const { data: rpcData, error: rpcErr } = await callPublicSettingsRpc(
+          "get_public_store_settings",
+        );
+        if (!rpcErr && rpcData && typeof rpcData === "object") {
+          raw = rpcData as StoreSettings;
+        } else {
+          const { data, error } = await supabase
+            .from("store_settings")
+            .select(PUBLIC_STORE_SETTINGS_COLUMNS)
+            .eq("id", 1)
+            .single();
+          if (error || !data) throw error || new Error("Store settings fetch failed");
+          raw = data as unknown as StoreSettings;
         }
+
+        if (!raw) throw new Error("Store settings unavailable");
+        const isOldPhone = !raw.phone || raw.phone.includes("9621617360");
+        const isOldWhatsApp = !raw.whatsapp || raw.whatsapp.includes("9621617360");
+        const isOldEmail = !raw.email || raw.email.includes("ashokmaddheshiya51");
+
+        const finalSettings: StoreSettings = {
+          ...raw,
+          phone: isOldPhone ? "+91 6388354988" : raw.phone,
+          whatsapp: isOldWhatsApp ? "916388354988" : raw.whatsapp,
+          email: isOldEmail ? "gopalmaddheshiya138@gmail.com" : raw.email,
+          telegram_bot_token: null,
+          telegram_chat_id: null,
+          bank_account_number: null,
+          bank_ifsc: null,
+          bank_account_holder: null,
+          bank_name: null,
+        };
+
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(CACHED_SETTINGS_KEY, JSON.stringify(finalSettings));
+          } catch {
+            // Ignore quota error
+          }
+        }
+
+        return finalSettings;
       })(),
       12000,
-      getCachedSettingsFallback(),
+      getCachedSettingsFallback,
     );
   },
   staleTime: 1000 * 60 * 5, // 5 minutes in-memory freshness (Realtime handles instant updates)
@@ -475,27 +518,25 @@ export function storeSecretsQuery(enabled = false) {
 export const categoriesQuery = queryOptions({
   queryKey: ["categories"],
   queryFn: async (): Promise<Category[]> => {
-    return withTimeout(
+    return withClientFallback(
       (async () => {
-        try {
-          const { data, error } = await supabase
-            .from("categories")
-            .select("*")
-            .order("sort_order", { ascending: true });
-          if (error) throw error;
-          const list = (data ?? []) as Category[];
-          if (list.length > 0 && typeof window !== "undefined") {
-            try {
-              localStorage.setItem(CACHED_CATEGORIES_KEY, JSON.stringify(list));
-            } catch {}
+        const { data, error } = await supabase
+          .from("categories")
+          .select("*")
+          .order("sort_order", { ascending: true });
+        if (error) throw error;
+        const list = (data ?? []) as Category[];
+        if (list.length > 0 && typeof window !== "undefined") {
+          try {
+            localStorage.setItem(CACHED_CATEGORIES_KEY, JSON.stringify(list));
+          } catch {
+            // Ignore quota error
           }
-          return list;
-        } catch {
-          return getCachedCategoriesFallback();
         }
+        return list;
       })(),
       12000,
-      getCachedCategoriesFallback(),
+      getCachedCategoriesFallback,
     );
   },
   staleTime: 1000 * 60 * 5, // 5 minutes in-memory freshness (Realtime handles instant updates)
@@ -505,29 +546,27 @@ export function productsQuery(opts: { activeOnly?: boolean } = {}) {
   return queryOptions({
     queryKey: ["products", opts.activeOnly !== false],
     queryFn: async (): Promise<Product[]> => {
-      return withTimeout(
+      return withClientFallback(
         (async () => {
-          try {
-            let q = supabase
-              .from("products")
-              .select(PRODUCT_SELECT)
-              .order("created_at", { ascending: false });
-            if (opts.activeOnly !== false) q = q.eq("is_active", true);
-            const { data, error } = await q;
-            if (error) throw error;
-            const list = (data ?? []) as unknown as Product[];
-            if (list.length > 0 && typeof window !== "undefined" && opts.activeOnly !== false) {
-              try {
-                localStorage.setItem(CACHED_PRODUCTS_KEY, JSON.stringify(list));
-              } catch {}
+          let q = supabase
+            .from("products")
+            .select(PRODUCT_SELECT)
+            .order("created_at", { ascending: false });
+          if (opts.activeOnly !== false) q = q.eq("is_active", true);
+          const { data, error } = await q;
+          if (error) throw error;
+          const list = (data ?? []) as unknown as Product[];
+          if (list.length > 0 && typeof window !== "undefined" && opts.activeOnly !== false) {
+            try {
+              localStorage.setItem(CACHED_PRODUCTS_KEY, JSON.stringify(list));
+            } catch {
+              // Ignore quota error
             }
-            return list;
-          } catch {
-            return getCachedProductsFallback();
           }
+          return list;
         })(),
         10000,
-        getCachedProductsFallback(),
+        getCachedProductsFallback,
       );
     },
     staleTime: 1000 * 60, // 1 minute freshness (Realtime handles instant updates)
@@ -538,32 +577,30 @@ export function featuredProductsQuery(limit: number = 12) {
   return queryOptions({
     queryKey: ["featured-products", limit],
     queryFn: async (): Promise<Product[]> => {
-      return withTimeout(
+      return withClientFallback(
         (async () => {
-          try {
-            const { data, error } = await supabase
-              .from("products")
-              .select(PRODUCT_SELECT)
-              .eq("is_active", true)
-              .order("is_featured", { ascending: false, nullsFirst: false })
-              .order("sold_count", { ascending: false, nullsFirst: false })
-              .order("created_at", { ascending: false })
-              .limit(limit);
+          const { data, error } = await supabase
+            .from("products")
+            .select(PRODUCT_SELECT)
+            .eq("is_active", true)
+            .order("is_featured", { ascending: false, nullsFirst: false })
+            .order("sold_count", { ascending: false, nullsFirst: false })
+            .order("created_at", { ascending: false })
+            .limit(limit);
 
-            if (error) throw error;
-            const list = (data ?? []) as unknown as Product[];
-            if (list.length > 0 && typeof window !== "undefined") {
-              try {
-                localStorage.setItem(CACHED_FEATURED_PRODUCTS_KEY, JSON.stringify(list));
-              } catch {}
+          if (error) throw error;
+          const list = (data ?? []) as unknown as Product[];
+          if (list.length > 0 && typeof window !== "undefined") {
+            try {
+              localStorage.setItem(CACHED_FEATURED_PRODUCTS_KEY, JSON.stringify(list));
+            } catch {
+              // Ignore quota error
             }
-            return list;
-          } catch {
-            return getCachedFeaturedProductsFallback(limit);
           }
+          return list;
         })(),
         10000,
-        getCachedFeaturedProductsFallback(limit),
+        () => getCachedFeaturedProductsFallback(limit),
       );
     },
     staleTime: 1000 * 60, // 1 minute freshness (Realtime handles instant updates)
@@ -612,27 +649,25 @@ export function totalStock(product: Product): number {
 export const couponsQuery = queryOptions({
   queryKey: ["coupons"],
   queryFn: async (): Promise<Coupon[]> => {
-    return withTimeout(
+    return withClientFallback(
       (async () => {
-        try {
-          const { data, error } = await supabase
-            .from("coupons")
-            .select("*")
-            .order("created_at", { ascending: false });
-          if (error) throw error;
-          const list = (data ?? []) as unknown as Coupon[];
-          if (typeof window !== "undefined") {
-            try {
-              localStorage.setItem(CACHED_COUPONS_KEY, JSON.stringify(list));
-            } catch {}
+        const { data, error } = await supabase
+          .from("coupons")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        const list = (data ?? []) as unknown as Coupon[];
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(CACHED_COUPONS_KEY, JSON.stringify(list));
+          } catch {
+            // Ignore quota error
           }
-          return list;
-        } catch {
-          return getCachedCouponsFallback();
         }
+        return list;
       })(),
       4000,
-      getCachedCouponsFallback(),
+      getCachedCouponsFallback,
     );
   },
   staleTime: 1000 * 60 * 5, // 5 minutes in-memory freshness

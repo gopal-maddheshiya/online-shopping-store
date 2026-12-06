@@ -1,11 +1,10 @@
-import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Home,
   LayoutGrid,
   User,
   Package,
 } from "lucide-react";
-import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import { useState, useEffect, useRef } from "react";
@@ -88,10 +87,8 @@ type NavItem = {
 };
 
 export function MobileNav() {
-  const { count: cartCount } = useCart();
   const { user } = useAuth();
   const { lang, t } = useLanguage();
-  const navigate = useNavigate();
   const currentPath = useRouterState({ select: (s) => s.location.pathname });
   const [hasLocalPhone, setHasLocalPhone] = useState(false);
   const { scrollTo } = useLenis();

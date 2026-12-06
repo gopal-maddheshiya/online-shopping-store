@@ -50,7 +50,7 @@ import { AdminCoupons } from "@/components/admin/AdminCoupons";
 import { AdminReviews } from "@/components/admin/AdminReviews";
 import { AdminHelpRequests } from "@/components/admin/AdminHelpRequests";
 import { AdminSettings } from "@/components/admin/AdminSettings";
-import { mergeOrderWithOverrides, fetchAllAdminOrders } from "@/lib/orders";
+import { mergeOrderWithOverrides, fetchAllAdminOrders, clearLocalOrderPiiCache } from "@/lib/orders";
 import type { CategoryHeading } from "@/lib/category-headings";
 
 
@@ -235,10 +235,14 @@ function AdminPage() {
         return;
       }
 
-      await refreshProfile();
+      const isAuthorized = await refreshProfile();
       setAdminIdentifier("");
       setAdminPassword("");
-      toast.success("Welcome back to Arun Gopal Traders Admin!");
+      if (isAuthorized) {
+        toast.success("Welcome back to Arun Gopal Traders Admin!");
+      } else {
+        toast.error("इस खाते को स्टोर एडमिन अनुमति प्राप्त नहीं है।");
+      }
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "लॉगिन विफल रहा");
     } finally {
@@ -249,6 +253,7 @@ function AdminPage() {
   async function handleLock() {
     setMobileDrawerOpen(false);
     await supabase.auth.signOut();
+    clearLocalOrderPiiCache();
     await refreshProfile();
     toast.info("Admin portal locked successfully");
   }
@@ -431,11 +436,10 @@ function AdminPage() {
               type="button"
               onClick={handleToggleSound}
               title={soundEnabled ? "Order Sound Alert: Active (Click to mute)" : "Order Sound Alert: Muted (Click to enable)"}
-              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 sm:px-3 text-xs font-semibold active:scale-95 transition-all shadow-2xs cursor-pointer ${
-                soundEnabled
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 sm:px-3 text-xs font-semibold active:scale-95 transition-all shadow-2xs cursor-pointer ${soundEnabled
                   ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                   : "border-[#E5E0D5] bg-white text-[#3D4C44] hover:bg-[#FAF8F2]"
-              }`}
+                }`}
             >
               {soundEnabled ? (
                 <Volume2 className="size-3.5 text-emerald-600" />
@@ -516,11 +520,10 @@ function AdminPage() {
                       if (tab.id !== "orders") setSelectedOrder(null);
                       setMobileDrawerOpen(false);
                     }}
-                    className={`flex w-full min-h-[40px] items-center justify-between rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
-                      isActive
+                    className={`flex w-full min-h-[40px] items-center justify-between rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${isActive
                         ? "bg-[#145A45] text-white shadow-xs font-bold"
                         : "text-[#3D4C44] hover:bg-[#FAF8F2] hover:text-[#16201A]"
-                    }`}
+                      }`}
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon className="size-4" />
@@ -529,11 +532,10 @@ function AdminPage() {
 
                     {tab.id === "orders" && pendingOrdersCount > 0 ? (
                       <span
-                        className={`grid size-5 place-items-center rounded-md text-[10px] font-bold ${
-                          isActive
+                        className={`grid size-5 place-items-center rounded-md text-[10px] font-bold ${isActive
                             ? "bg-[#E3B341] text-[#16201A]"
                             : "bg-[#E3B341]/30 text-[#16201A]"
-                        }`}
+                          }`}
                       >
                         {pendingOrdersCount}
                       </span>
@@ -578,11 +580,10 @@ function AdminPage() {
                   setActiveTab(tab.id);
                   if (tab.id !== "orders") setSelectedOrder(null);
                 }}
-                className={`shrink-0 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all shadow-2xs ${
-                  isActive
+                className={`shrink-0 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all shadow-2xs ${isActive
                     ? "bg-[#145A45] text-white"
                     : "border border-[#E5E0D5] bg-white text-[#3D4C44] hover:text-[#16201A]"
-                }`}
+                  }`}
               >
                 <Icon className="size-3.5" />
                 <span>{tab.label.split(" ")[0]}</span>
@@ -611,11 +612,10 @@ function AdminPage() {
                       setActiveTab(tab.id);
                       if (tab.id !== "orders") setSelectedOrder(null);
                     }}
-                    className={`flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-xs font-semibold transition-all ${
-                      isActive
+                    className={`flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-xs font-semibold transition-all ${isActive
                         ? "bg-[#145A45] text-white shadow-xs font-bold"
                         : "text-[#3D4C44] hover:bg-[#FAF8F2] hover:text-[#16201A]"
-                    }`}
+                      }`}
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon className="size-4" />
@@ -624,11 +624,10 @@ function AdminPage() {
 
                     {tab.id === "orders" && pendingOrdersCount > 0 ? (
                       <span
-                        className={`grid size-5 place-items-center rounded-md text-[10px] font-bold ${
-                          isActive
+                        className={`grid size-5 place-items-center rounded-md text-[10px] font-bold ${isActive
                             ? "bg-[#E3B341] text-[#16201A]"
                             : "bg-[#E3B341]/30 text-[#16201A]"
-                        }`}
+                          }`}
                       >
                         {pendingOrdersCount}
                       </span>

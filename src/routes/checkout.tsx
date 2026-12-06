@@ -53,7 +53,7 @@ import {
 } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { inr, telHref } from "@/lib/format";
-import { registerPlacedOrder } from "@/lib/orders";
+import { registerPlacedOrder, saveTrackOrderPrefill } from "@/lib/orders";
 import { broadcastNewOrder } from "@/lib/realtime-sync";
 import { sendTelegramOrderNotification } from "@/lib/notifications";
 import {
@@ -99,14 +99,22 @@ function CheckoutPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [orderType, setOrderType] = useState<"delivery" | "pickup">("delivery");
+  const [orderType, setOrderType] = useState<"delivery" | "pickup">(() =>
+    settings?.delivery_enabled ? "delivery" : "pickup",
+  );
   const [house, setHouse] = useState("");
   const [area, setArea] = useState("");
   const [landmark, setLandmark] = useState("");
   const [city, setCity] = useState("Maharajganj");
   const [pincode, setPincode] = useState("273303");
   const [instructions, setInstructions] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const [paymentMethod, setPaymentMethod] = useState<string>(() =>
+    settings?.online_payment_enabled !== false
+      ? "upi"
+      : settings?.delivery_enabled
+        ? "cod"
+        : "pay_at_store",
+  );
 
   // Address selection state
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
@@ -414,7 +422,11 @@ function CheckoutPage() {
       }));
 
       // 1. Authoritative server-side order creation via place_order RPC (locks stock, validates prices & coupon)
-      const { data: rpcRes, error: rpcErr } = await (supabase.rpc as Function)(
+      const callPlaceOrderRpc = supabase.rpc.bind(supabase) as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+      const { data: rpcRes, error: rpcErr } = await callPlaceOrderRpc(
         "place_order",
         {
           _order_payload: orderPayload,
@@ -509,22 +521,22 @@ function CheckoutPage() {
             console.warn("Could not save new address to profile:", saveErr);
           }
         }
+      }
 
-        // If user profile is missing phone or name, sync it now
-        try {
-          const profileUpdates: { phone?: string; full_name?: string } = {};
-          if (!profile?.phone && cleanPhone) {
-            profileUpdates.phone = `+91${cleanPhone}`;
-          }
-          if (!profile?.full_name && name.trim()) {
-            profileUpdates.full_name = name.trim();
-          }
-          if (user?.id && Object.keys(profileUpdates).length > 0) {
-            await supabase.from("profiles").update(profileUpdates).eq("id", user.id);
-          }
-        } catch (syncErr) {
-          console.warn("Could not sync phone/name to profile:", syncErr);
+      // Sync customer phone or name to profile for both delivery & store-pickup orders
+      try {
+        const profileUpdates: { phone?: string; full_name?: string } = {};
+        if (!profile?.phone && cleanPhone) {
+          profileUpdates.phone = `+91${cleanPhone}`;
         }
+        if (!profile?.full_name && name.trim()) {
+          profileUpdates.full_name = name.trim();
+        }
+        if (user?.id && Object.keys(profileUpdates).length > 0) {
+          await supabase.from("profiles").update(profileUpdates).eq("id", user.id);
+        }
+      } catch (syncErr) {
+        console.warn("Could not sync phone/name to profile:", syncErr);
       }
 
       // ==========================================
@@ -537,9 +549,10 @@ function CheckoutPage() {
             ? `ऑर्डर सफलतापूर्वक दर्ज हो गया! (ऑर्डर नं. ${orderNo})`
             : `Order Placed Successfully! (Order No. ${orderNo})`,
         );
+        saveTrackOrderPrefill(orderNo, cleanPhone);
         void navigate({
           to: "/track",
-          search: { orderNo, phone: cleanPhone } as never,
+          search: { orderNo } as never,
         });
         return;
       }
@@ -721,9 +734,10 @@ function CheckoutPage() {
               dispatchOrderTelegram("order_alert");
               clear();
               toast.success(t.paymentSuccess);
+              saveTrackOrderPrefill(orderNo, cleanPhone);
               void navigate({
                 to: "/track",
-                search: { orderNo, phone: cleanPhone } as never,
+                search: { orderNo } as never,
               });
             } else {
               toast.error(verifyRes.error || t.paymentFailedMessage);
@@ -831,11 +845,11 @@ function CheckoutPage() {
             ? "भुगतान विवरण दर्ज हो गया! दुकानदार पुष्टि के बाद आपका ऑर्डर कन्फर्म होगा।"
             : "Payment claim recorded! Store admin will verify and confirm shortly.",
         );
+        saveTrackOrderPrefill(activeOrderForPayment.orderNo, activeOrderForPayment.cleanPhone);
         void navigate({
           to: "/track",
           search: {
             orderNo: activeOrderForPayment.orderNo,
-            phone: activeOrderForPayment.cleanPhone,
           } as never,
         });
       } else {
@@ -848,7 +862,22 @@ function CheckoutPage() {
     }
   }
 
-  if (hydrated && items.length === 0) {
+  if (!hydrated) {
+    return (
+      <div className="container-page py-8 pb-24 lg:pb-12 space-y-6">
+        <div className="h-10 w-60 rounded-xl bg-[#E8E4DA]/70 animate-pulse" />
+        <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+          <div className="space-y-6">
+            <div className="h-52 rounded-2xl bg-[#E8E4DA]/60 animate-pulse" />
+            <div className="h-44 rounded-2xl bg-[#E8E4DA]/60 animate-pulse" />
+          </div>
+          <div className="h-72 rounded-2xl bg-[#E8E4DA]/60 animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
     return (
       <div className="container-page py-20 text-center">
         <div className="mx-auto grid size-16 place-items-center rounded-full bg-[#FAF8F2] text-[#145A45]">
@@ -935,13 +964,20 @@ function CheckoutPage() {
               <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
-                  onClick={() => {
-                    supabase.auth.signInWithOAuth({
+                  onClick={async () => {
+                    const { error } = await supabase.auth.signInWithOAuth({
                       provider: "google",
                       options: {
                         redirectTo: `${window.location.origin}/checkout`,
                       },
                     });
+                    if (error) {
+                      toast.error(
+                        lang === "hi"
+                          ? "Google लॉगिन शुरू नहीं हो सका। कृपया पुनः प्रयास करें।"
+                          : error.message || "Google sign-in failed",
+                      );
+                    }
                   }}
                   className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-9 px-3.5 rounded-xl border border-[rgba(20,90,69,0.12)] bg-white text-xs font-bold text-[#16201A] hover:bg-[#FAF8F2] shadow-[0_1px_2px_rgba(0,0,0,0.03),inset_0_1px_0_rgba(255,255,255,1)] cursor-pointer active:scale-98 transition-all"
                 >
@@ -1969,25 +2005,25 @@ function CheckoutPage() {
 
                 <div className="grid grid-cols-2 gap-2">
                   <a
-                    href={`gpay://upi/pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount}&cu=INR&tr=${activeOrderForPayment.orderNo}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                    href={`gpay://upi/pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
                     className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
                   >
                     <span>Google Pay</span>
                   </a>
                   <a
-                    href={`phonepe://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount}&cu=INR&tr=${activeOrderForPayment.orderNo}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                    href={`phonepe://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
                     className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
                   >
                     <span>PhonePe</span>
                   </a>
                   <a
-                    href={`paytmmp://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount}&cu=INR&tr=${activeOrderForPayment.orderNo}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                    href={`paytmmp://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
                     className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
                   >
                     <span>Paytm</span>
                   </a>
                   <a
-                    href={`bhim://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount}&cu=INR&tr=${activeOrderForPayment.orderNo}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                    href={`bhim://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
                     className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
                   >
                     <span>BHIM UPI</span>
@@ -1996,12 +2032,16 @@ function CheckoutPage() {
 
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const vpa = (settings?.upi_vpa || "6388354988@okbizaxis").trim();
-                    void navigator.clipboard.writeText(vpa);
-                    setUpiCopied(true);
-                    toast.success(t.upiIdCopied);
-                    setTimeout(() => setUpiCopied(false), 3000);
+                    try {
+                      await navigator.clipboard.writeText(vpa);
+                      setUpiCopied(true);
+                      toast.success(t.upiIdCopied);
+                      setTimeout(() => setUpiCopied(false), 3000);
+                    } catch {
+                      toast.info(`UPI ID: ${vpa}`);
+                    }
                   }}
                   className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-[#FAF8F2] px-3 text-xs font-semibold text-[#16201A] hover:bg-[#E6EFE8] transition-all cursor-pointer"
                 >

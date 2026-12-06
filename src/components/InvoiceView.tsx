@@ -880,10 +880,10 @@ export function InvoiceView({
                       {currentLang === "hi" ? "डिजिटल भुगतान व सहायता" : "Digital Payment & Support"}
                     </p>
                     <p className="text-[11px] mt-1">
-                      UPI ID: <span className="font-mono font-bold text-[#16201A]">6388354988@upi</span>
+                      UPI ID: <span className="font-mono font-bold text-[#16201A]">{invoice.store_upi_vpa || "6388354988@okbizaxis"}</span>
                     </p>
                     <p className="text-[11px]">
-                      WhatsApp / Phone: <span className="font-bold text-[#16201A]">+91 6388354988</span>
+                      WhatsApp / Phone: <span className="font-bold text-[#16201A]">{invoice.store_phone || "+91 6388354988"}</span>
                     </p>
                   </div>
 
@@ -1034,7 +1034,7 @@ export function InvoiceView({
                 </div>
                 <div className="flex justify-between">
                   <span>PHONE:</span>
-                  <span>+91 {invoice.customer_phone}</span>
+                  <span>+91 {String(invoice.customer_phone || "").replace(/\D/g, "").slice(-10)}</span>
                 </div>
               </div>
 

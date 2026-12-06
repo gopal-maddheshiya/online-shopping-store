@@ -259,7 +259,25 @@ export function AdminAiOrderCreator({
         image_url: it.image_url,
       }));
 
-      await supabase.from("order_items").insert(itemsPayload as never);
+      const { error: itemsError } = await supabase
+        .from("order_items")
+        .insert(itemsPayload as never);
+      if (itemsError) {
+        throw new Error(itemsError.message || "ऑर्डर आइटम सेव करने में त्रुटि आई।");
+      }
+
+      // 2b. Record initial order event & generate official invoice
+      await supabase.from("order_events").insert({
+        order_id: orderData.id,
+        status: "confirmed",
+        note: "AI Order created by Admin from WhatsApp/Slip.",
+      } as never);
+
+      try {
+        await supabase.rpc("generate_invoice_for_order", { p_order_id: orderData.id });
+      } catch {
+        // Non-blocking invoice sync
+      }
 
       // 3. Decrement stock
       for (const it of items) {
@@ -292,6 +310,7 @@ export function AdminAiOrderCreator({
         createdAt: new Date().toISOString(),
       });
 
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
 

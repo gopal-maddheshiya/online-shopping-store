@@ -172,10 +172,10 @@ export function RotatingSearchInput({
                   {extendedList.map((text, idx) => (
                     <div
                       key={`${lang}-${idx}`}
-                      className="flex shrink-0 items-center truncate text-[#3D4C44] leading-none"
+                      className="flex shrink-0 items-center truncate text-[#3D4C44]"
                       style={{ height: `${itemHeight}px` }}
                     >
-                      <span className="truncate py-0.5 leading-normal">{text}</span>
+                      <span className="truncate leading-none">{text}</span>
                     </div>
                   ))}
                 </div>

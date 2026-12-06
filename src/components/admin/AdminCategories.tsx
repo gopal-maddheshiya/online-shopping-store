@@ -29,7 +29,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { broadcastProductSync } from "@/lib/realtime-sync";
 import { compressAndOptimizeImage } from "@/lib/image-upload";
-import { settingsQuery, type Category } from "@/lib/queries";
+import { settingsQuery, type Category, type StoreSettings } from "@/lib/queries";
 import {
   getCategoryHeadings,
   saveCategoryHeadings,
@@ -276,7 +276,7 @@ export function AdminCategories({
             throw new Error("Supabase save failed");
           }
           setHeadings(currentList);
-          queryClient.setQueryData(["store-settings"], (old: any) =>
+          queryClient.setQueryData<StoreSettings | undefined>(["store-settings"], (old) =>
             old ? { ...old, category_headings: currentList } : old,
           );
           queryClient.invalidateQueries({ queryKey: ["store-settings"] });
@@ -300,7 +300,7 @@ export function AdminCategories({
           throw new Error("Supabase save failed");
         }
         setHeadings(currentList);
-        queryClient.setQueryData(["store-settings"], (old: any) =>
+        queryClient.setQueryData<StoreSettings | undefined>(["store-settings"], (old) =>
           old ? { ...old, category_headings: currentList } : old,
         );
         queryClient.invalidateQueries({ queryKey: ["store-settings"] });

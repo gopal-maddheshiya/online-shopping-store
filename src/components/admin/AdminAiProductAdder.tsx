@@ -102,7 +102,23 @@ export function AdminAiProductAdder({
   const [recognizedVoiceItems, setRecognizedVoiceItems] = useState<string[]>([]);
   const [isManualEditing, setIsManualEditing] = useState(false);
 
-  const recognitionRef = useRef<any>(null);
+type BrowserSpeechRecognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onstart: (() => void) | null;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript?: string }> & { isFinal: boolean }> }) => void) | null;
+  onerror: ((err: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+};
+
+type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognition;
+
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const finalAccumulatorRef = useRef<string>("");
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -167,8 +183,11 @@ export function AdminAiProductAdder({
 
   // Start Voice Recording with zero-duplication accumulator
   function startRecording(targetLang?: "hi" | "en") {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const win = window as unknown as {
+      SpeechRecognition?: BrowserSpeechRecognitionCtor;
+      webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
+    };
+    const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       toast.error("आपके ब्राउज़र में वॉइस रिकॉग्निशन सपोर्ट नहीं है। कृपया टेक्स्ट टाइप करें।");
@@ -204,7 +223,7 @@ export function AdminAiProductAdder({
         playMicTone("start");
       };
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         if (silenceTimerRef.current) {
           clearTimeout(silenceTimerRef.current);
           silenceTimerRef.current = null;
@@ -257,7 +276,7 @@ export function AdminAiProductAdder({
         }, 2400);
       };
 
-      recognition.onerror = (err: any) => {
+      recognition.onerror = (err) => {
         console.warn("Speech error:", err);
         if (err.error === "no-speech") {
           return;
@@ -409,7 +428,11 @@ export function AdminAiProductAdder({
   }
 
   // Row Modification Handlers
-  function updateProductField(index: number, field: keyof ParsedAiProduct, value: any) {
+  function updateProductField<K extends keyof ParsedAiProduct>(
+    index: number,
+    field: K,
+    value: ParsedAiProduct[K],
+  ) {
     setParsedProducts((prev) => {
       const next = [...prev];
       next[index] = { ...next[index]!, [field]: value };
@@ -417,11 +440,11 @@ export function AdminAiProductAdder({
     });
   }
 
-  function updateVariantField(
+  function updateVariantField<K extends keyof ParsedAiProductVariant>(
     pIndex: number,
     vIndex: number,
-    field: keyof ParsedAiProductVariant,
-    value: any
+    field: K,
+    value: ParsedAiProductVariant[K],
   ) {
     setParsedProducts((prev) => {
       const next = [...prev];
@@ -549,7 +572,7 @@ export function AdminAiProductAdder({
           }
           savedCount++;
         } else {
-          let baseSlug = generateCleanSlug(prod.name, prod.brand);
+          const baseSlug = generateCleanSlug(prod.name, prod.brand);
 
           let slug = baseSlug;
           let counter = 1;

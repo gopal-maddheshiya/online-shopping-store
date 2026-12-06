@@ -484,17 +484,19 @@ function CategoryThumbnail({
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
+    setHasError(false);
+    setLoaded(isImageLoaded(src));
     const el = imgRef.current;
-    if (el && el.complete && el.naturalWidth > 0 && !loaded) {
+    if (el && el.complete && el.naturalWidth > 0) {
       markImageLoaded(src);
       setLoaded(true);
     }
-  }, [src, loaded]);
+  }, [src]);
 
   return (
     <div className="relative size-full flex items-center justify-center overflow-hidden p-1 sm:p-1.5">
       {!loaded && !hasError && (
-        <div className="absolute inset-0 img-loading-shimmer opacity-60 pointer-events-none" />
+        <div className="absolute inset-0 img-loading-shimmer opacity-50 pointer-events-none" />
       )}
       {hasError ? (
         <div className="flex flex-col items-center justify-center text-[#145A45]/60">
@@ -511,16 +513,13 @@ function CategoryThumbnail({
           }}
           src={src}
           alt={name}
-          loading="lazy"
           decoding="async"
           onLoad={() => {
             markImageLoaded(src);
             setLoaded(true);
           }}
           onError={() => setHasError(true)}
-          className={`size-full object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.10)] transition-all duration-200 group-hover:scale-105 ${
-            loaded ? "opacity-100 scale-100" : "opacity-0 scale-95"
-          }`}
+          className="relative z-10 size-full object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.10)] transition-transform duration-200 group-hover:scale-105 opacity-100"
         />
       )}
     </div>
@@ -787,7 +786,7 @@ function PremiumStoreHome() {
   );
 
   // Use only database products
-  const allDisplayProducts = products ?? [];
+  const allDisplayProducts = useMemo(() => products ?? [], [products]);
 
   // Map from category UUID -> slug for 100% accurate category attribution
   const categorySlugById = useMemo(() => {
@@ -1209,13 +1208,21 @@ function PremiumStoreHome() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(activePromoCoupon.code);
-                      toast.success(
-                        lang === "hi"
-                          ? `कूपन कोड ${activePromoCoupon.code} कॉपी हो गया!`
-                          : `Coupon code ${activePromoCoupon.code} copied!`
-                      );
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(activePromoCoupon.code);
+                        toast.success(
+                          lang === "hi"
+                            ? `कूपन कोड ${activePromoCoupon.code} कॉपी हो गया!`
+                            : `Coupon code ${activePromoCoupon.code} copied!`
+                        );
+                      } catch {
+                        toast.info(
+                          lang === "hi"
+                            ? `कूपन कोड: ${activePromoCoupon.code}`
+                            : `Coupon code: ${activePromoCoupon.code}`
+                        );
+                      }
                     }}
                     className="rounded-2xl border border-[#145A45]/30 bg-white px-4 py-2.5 text-xs font-bold text-[#145A45] shadow-[0_2px_6px_rgba(20,90,69,0.06),inset_0_1px_0_rgba(255,255,255,0.95)] hover:bg-[#E6EFE8] active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
                     title={lang === "hi" ? "कूपन कोड कॉपी करें" : "Copy coupon code"}
