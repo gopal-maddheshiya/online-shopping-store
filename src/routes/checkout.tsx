@@ -46,6 +46,7 @@ import { useLanguage } from "@/lib/i18n";
 import { NOINDEX_ROBOTS_META } from "@/lib/seo";
 import {
   settingsQuery,
+  productsQuery,
   couponsQuery,
   userAddressesQuery,
   type Coupon,
@@ -88,10 +89,11 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { items, subtotal, clear, hydrated } = useCart();
+  const { items, subtotal, clear, syncWithCatalog, hydrated } = useCart();
   const { user, profile } = useAuth();
   const { lang, t, getProductName, getVariantLabel } = useLanguage();
   const { data: settings } = useQuery(settingsQuery);
+  const { data: allProducts } = useQuery(productsQuery());
   const { data: coupons } = useQuery(couponsQuery);
   const { data: savedAddresses = [] } = useQuery(userAddressesQuery(user?.id));
 
@@ -131,6 +133,7 @@ function CheckoutPage() {
   // Loading & Payment States
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
   const [dynamicQrModalOpen, setDynamicQrModalOpen] = useState(false);
   const [upiModalOpen, setUpiModalOpen] = useState(false);
   const [activeOrderForPayment, setActiveOrderForPayment] = useState<{
@@ -144,6 +147,16 @@ function CheckoutPage() {
   const [upiCopied, setUpiCopied] = useState(false);
   const [upiUtrRef, setUpiUtrRef] = useState("");
   const [isVerifyingQrPayment, setIsVerifyingQrPayment] = useState(false);
+
+  const isMobileDevice =
+    typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  // Keep cart prices & stock in sync with live catalog even when visiting /checkout directly
+  useEffect(() => {
+    if (hydrated && allProducts && allProducts.length > 0) {
+      syncWithCatalog(allProducts);
+    }
+  }, [hydrated, allProducts, syncWithCatalog]);
 
   // Prefill customer details if user is authenticated or has stored info
   useEffect(() => {
@@ -335,30 +348,40 @@ function CheckoutPage() {
     }
   }
 
+  function reportCheckoutError(msg: string) {
+    setOrderError(msg);
+    toast.error(msg, { duration: 7000 });
+  }
+
   async function handlePlaceOrder(e: React.FormEvent) {
     e.preventDefault();
 
     if (isSubmitting || isProcessingPayment) return;
+    setOrderError(null);
 
     if (!name.trim()) {
       focusFieldById("cust-name");
-      toast.error(lang === "hi" ? "कृपया अपना पूरा नाम दर्ज करें" : "Please provide your full name");
+      reportCheckoutError(lang === "hi" ? "कृपया अपना पूरा नाम दर्ज करें" : "Please provide your full name");
       return;
     }
     const cleanPhone = phone.replace(/\D/g, "").slice(-10);
     if (cleanPhone.length !== 10) {
       focusFieldById("cust-phone");
-      toast.error(lang === "hi" ? "कृपया 10 अंकों का मान्य भारतीय मोबाइल नंबर दर्ज करें" : "Please enter a valid 10-digit Indian mobile number");
+      reportCheckoutError(
+        lang === "hi" ? "कृपया 10 अंकों का मान्य भारतीय मोबाइल नंबर दर्ज करें" : "Please enter a valid 10-digit Indian mobile number",
+      );
       return;
     }
     if (orderType === "delivery" && (!house.trim() || !area.trim())) {
       focusFieldById(!house.trim() ? "addr-house" : "addr-area");
-      toast.error(lang === "hi" ? "कृपया अपना डिलीवरी पता दर्ज करें" : "Please provide your delivery address (house/shop no and area)");
+      reportCheckoutError(
+        lang === "hi" ? "कृपया अपना डिलीवरी पता दर्ज करें" : "Please provide your delivery address (house/shop no and area)",
+      );
       return;
     }
-    if (subtotal < minOrderValue) {
-      toast.error(
-        lang === "hi" ? `न्यूनतम ऑर्डर राशि ${inr(minOrderValue)} होनी चाहिए` : `Minimum order amount is ${inr(minOrderValue)}`
+    if (orderType === "delivery" && minOrderValue > 0 && subtotal < minOrderValue) {
+      reportCheckoutError(
+        lang === "hi" ? `होम डिलीवरी के लिए न्यूनतम ऑर्डर ${inr(minOrderValue)} होना चाहिए` : `Minimum order amount for home delivery is ${inr(minOrderValue)}`,
       );
       return;
     }
@@ -367,7 +390,7 @@ function CheckoutPage() {
     const outOfStockItems = items.filter((it) => it.stock !== undefined && it.stock <= 0);
     if (outOfStockItems.length > 0) {
       const names = outOfStockItems.map((it) => it.name_hi || it.name).join(", ");
-      toast.error(
+      reportCheckoutError(
         lang === "hi"
           ? `माफ़ करें, ये उत्पाद आउट ऑफ स्टॉक हैं: ${names}`
           : `Sorry, these items are currently out of stock: ${names}`,
@@ -570,6 +593,7 @@ function CheckoutPage() {
 
       // Flow 1: Dynamic QR Code Flow (ONLY when customer selects Dynamic QR)
       if (paymentMethod === "qr") {
+        const manualQrGatewayId = `order_qr_${orderNo}_${Date.now().toString(36)}`;
         setIsSubmitting(false);
         setUpiUtrRef("");
         setActiveOrderForPayment({
@@ -577,6 +601,7 @@ function CheckoutPage() {
           orderNo,
           amount: authoritativeTotal,
           cleanPhone,
+          gatewayOrderId: manualQrGatewayId,
         });
         setActiveUpiUri(upiUri);
         setDynamicQrModalOpen(true);
@@ -586,6 +611,7 @@ function CheckoutPage() {
           orderNo,
           method: "qr",
           gateway: "manual",
+          gatewayOrderId: manualQrGatewayId,
           amount: authoritativeTotal,
           metadata: { vpa: upiVpa, uri: upiUri },
         });
@@ -593,8 +619,8 @@ function CheckoutPage() {
       }
 
       // Flow 2: Direct UPI App Intent Launch on Mobile (keeps order pending verification until UTR/claim)
-      const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (paymentMethod === "upi" && isMobileDevice) {
+        const manualUpiGatewayId = `order_upi_${orderNo}_${Date.now().toString(36)}`;
         setIsSubmitting(false);
         setIsProcessingPayment(false);
         setUpiUtrRef("");
@@ -603,6 +629,7 @@ function CheckoutPage() {
           orderNo,
           amount: authoritativeTotal,
           cleanPhone,
+          gatewayOrderId: manualUpiGatewayId,
         });
         setActiveUpiUri(upiUri);
         setUpiModalOpen(true);
@@ -612,6 +639,7 @@ function CheckoutPage() {
           orderNo,
           method: "upi",
           gateway: "manual",
+          gatewayOrderId: manualUpiGatewayId,
           amount: authoritativeTotal,
           metadata: { vpa: upiVpa, uri: upiUri, mode: "direct_mobile_intent" },
         });
@@ -790,13 +818,13 @@ function CheckoutPage() {
       }
     } catch (err: unknown) {
       console.error("Order placement failed:", err);
-      const msg = err instanceof Error ? err.message : "Could not place order";
+      const rawMsg = err instanceof Error ? err.message : "Could not place order";
       const storePhoneDisplay = settings?.phone ?? "+91 6388354988";
-      toast.error(
+      const displayMsg =
         lang === "hi"
-          ? `ऑर्डर दर्ज करने में समस्या: ${msg}। मदद के लिए ${storePhoneDisplay} पर कॉल करें।`
-          : `Order failed: ${msg}. You can also call us at ${storePhoneDisplay} to place it.`
-      );
+          ? `ऑर्डर दर्ज करने में समस्या: ${rawMsg}। मदद के लिए ${storePhoneDisplay} पर कॉल करें।`
+          : `Order failed: ${rawMsg}. You can also call us at ${storePhoneDisplay} to place it.`;
+      reportCheckoutError(displayMsg);
     } finally {
       setIsSubmitting(false);
       setIsProcessingPayment(false);
@@ -1015,7 +1043,10 @@ function CheckoutPage() {
                   required
                   placeholder={lang === "hi" ? "उदा. रमेश कुमार" : "e.g. Ramesh Kumar"}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (orderError) setOrderError(null);
+                  }}
                   className="rounded-lg border-[#E4DFD5] bg-white shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]"
                 />
               </div>
@@ -1032,10 +1063,15 @@ function CheckoutPage() {
                     id="cust-phone"
                     required
                     type="tel"
-                    maxLength={10}
+                    inputMode="numeric"
+                    autoComplete="tel-national"
                     placeholder="9876543210"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "");
+                      setPhone(digits.length > 10 ? digits.slice(-10) : digits);
+                      if (orderError) setOrderError(null);
+                    }}
                     className="border-0 rounded-l-none rounded-r-lg focus-visible:ring-0 shadow-none"
                   />
                 </div>
@@ -1598,6 +1634,7 @@ function CheckoutPage() {
               ) : null}
             </RadioGroup>
           </div>
+          <button type="submit" className="sr-only" aria-hidden="true" tabIndex={-1} />
         </form>
 
         {/* Right Order Summary Column */}
@@ -1714,8 +1751,19 @@ function CheckoutPage() {
               </div>
             </dl>
 
+            {orderError ? (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50/90 p-3 text-xs font-semibold text-red-800 shadow-2xs"
+              >
+                <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
+                <span className="leading-relaxed">{orderError}</span>
+              </div>
+            ) : null}
+
             {/* Unified Pay Now Button inside Order Summary */}
             <Button
+              type="button"
               onClick={handlePlaceOrder}
               disabled={isSubmitting || isProcessingPayment || items.length === 0}
               size="lg"
@@ -1768,6 +1816,15 @@ function CheckoutPage() {
 
       {/* Sticky Mobile Bottom Checkout Action Bar (flush to bottom since MobileNav is hidden on /checkout) */}
       <div className="fixed bottom-0 inset-x-0 z-40 border-t border-[rgba(20,90,69,0.12)] bg-white/95 backdrop-blur-md p-2.5 sm:p-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden shadow-[0_-4px_16px_rgba(20,90,69,0.08)]">
+        {orderError ? (
+          <div
+            role="alert"
+            className="container-page mb-2 flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-800"
+          >
+            <AlertCircle className="size-3.5 shrink-0 text-red-600 mt-0.5" />
+            <span className="line-clamp-2">{orderError}</span>
+          </div>
+        ) : null}
         <div className="container-page flex items-center justify-between gap-3">
           <div>
             <p className="text-[10px] text-[#3D4C44] uppercase font-bold tracking-wider">{t.totalAmount}</p>
@@ -1807,6 +1864,9 @@ function CheckoutPage() {
             if (activeOrderForPayment) {
               void recordPaymentFailureOnServer({
                 orderId: activeOrderForPayment.id,
+                ...(activeOrderForPayment.gatewayOrderId
+                  ? { gatewayOrderId: activeOrderForPayment.gatewayOrderId }
+                  : {}),
                 errorCode: "QR_MODAL_CLOSED",
                 errorDescription: "Dynamic QR modal closed by user",
               });
@@ -1920,6 +1980,9 @@ function CheckoutPage() {
             if (activeOrderForPayment) {
               void recordPaymentFailureOnServer({
                 orderId: activeOrderForPayment.id,
+                ...(activeOrderForPayment.gatewayOrderId
+                  ? { gatewayOrderId: activeOrderForPayment.gatewayOrderId }
+                  : {}),
                 errorCode: "UPI_MODAL_CLOSED",
                 errorDescription: "UPI modal closed by user",
               });
@@ -1936,9 +1999,13 @@ function CheckoutPage() {
               {t.upiOptionTitle}
             </DialogTitle>
             <p className="text-xs text-[#3D4C44]">
-              {lang === "hi"
-                ? "नीचे दिए गए UPI ऐप बटन पर टैप करके तुरंत सुरक्षित भुगतान करें"
-                : "Tap your preferred UPI app below to complete instant secure payment"}
+              {isMobileDevice
+                ? lang === "hi"
+                  ? "नीचे दिए गए UPI ऐप बटन पर टैप करके तुरंत सुरक्षित भुगतान करें"
+                  : "Tap your preferred UPI app below to complete instant secure payment"
+                : lang === "hi"
+                  ? "नीचे दिए गए QR कोड को स्कैन करें या UPI ID कॉपी करके सुरक्षित भुगतान करें"
+                  : "Scan the QR code below or copy our UPI ID to complete instant payment"}
             </p>
           </DialogHeader>
 
@@ -1955,41 +2022,61 @@ function CheckoutPage() {
                 </span>
               </div>
 
-              {/* Direct UPI Apps 1-Click Launchers (ZERO QR CODE) */}
-              <div className="w-full space-y-2.5">
-                <a
-                  href={activeUpiUri}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#145A45] px-4 text-xs font-bold text-white shadow-md hover:bg-[#0E4333] transition-all"
-                >
-                  <Smartphone className="size-4" /> {lang === "hi" ? "UPI ऐप खोलें (Google Pay / PhonePe / Paytm)" : "Open UPI App (GPay / PhonePe / Paytm)"}
-                </a>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <a
-                    href={`gpay://upi/pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
-                  >
-                    <span>Google Pay</span>
-                  </a>
-                  <a
-                    href={`phonepe://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
-                  >
-                    <span>PhonePe</span>
-                  </a>
-                  <a
-                    href={`paytmmp://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
-                  >
-                    <span>Paytm</span>
-                  </a>
-                  <a
-                    href={`bhim://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
-                  >
-                    <span>BHIM UPI</span>
-                  </a>
+              {/* Desktop Scannable QR Code fallback when gateway SDK is offline + 1-Click Mobile App Launchers */}
+              {!isMobileDevice && activeUpiUri && (
+                <div className="flex flex-col items-center space-y-1.5 rounded-2xl border border-[#E5E0D5] bg-white p-3 shadow-sm">
+                  <img
+                    src={generateQrCodeUrl(activeUpiUri, 196)}
+                    alt="Scan UPI QR Code"
+                    className="size-44 rounded-xl object-contain"
+                  />
+                  <span className="text-[11px] font-semibold text-[#145A45]">
+                    {lang === "hi"
+                      ? "फ़ोन के किसी भी UPI ऐप से यह QR स्कैन करें"
+                      : "Scan this QR with any UPI app on your phone"}
+                  </span>
                 </div>
+              )}
+
+              {/* Direct UPI Apps 1-Click Launchers */}
+              <div className="w-full space-y-2.5">
+                {isMobileDevice && (
+                  <a
+                    href={activeUpiUri}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#145A45] px-4 text-xs font-bold text-white shadow-md hover:bg-[#0E4333] transition-all"
+                  >
+                    <Smartphone className="size-4" /> {lang === "hi" ? "UPI ऐप खोलें (Google Pay / PhonePe / Paytm)" : "Open UPI App (GPay / PhonePe / Paytm)"}
+                  </a>
+                )}
+
+                {isMobileDevice && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={`gpay://upi/pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                      className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
+                    >
+                      <span>Google Pay</span>
+                    </a>
+                    <a
+                      href={`phonepe://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                      className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
+                    >
+                      <span>PhonePe</span>
+                    </a>
+                    <a
+                      href={`paytmmp://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                      className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
+                    >
+                      <span>Paytm</span>
+                    </a>
+                    <a
+                      href={`bhim://pay?pa=${encodeURIComponent((settings?.upi_vpa || "6388354988@okbizaxis").trim())}&pn=${encodeURIComponent((settings?.upi_merchant_name || "Arun Gopal Traders").trim())}&am=${activeOrderForPayment.amount.toFixed(2)}&cu=INR&tr=${encodeURIComponent(activeOrderForPayment.orderNo)}&tn=${encodeURIComponent((settings?.qr_custom_note || "Arun Gopal Traders").trim())}`}
+                      className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3 text-xs font-bold text-[#16201A] shadow-2xs hover:bg-[#FAF8F2] hover:border-[#145A45]"
+                    >
+                      <span>BHIM UPI</span>
+                    </a>
+                  </div>
+                )}
 
                 <button
                   type="button"
